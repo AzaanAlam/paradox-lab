@@ -1,0 +1,18 @@
+{
+  "case_id": "case_001",
+  "title": "The Missing Diamond",
+  "suspects": [
+    {"suspect_id": "s1", "name": "Alice"},
+    {"suspect_id": "s2", "name": "Bob"},
+    {"suspect_id": "s3", "name": "Carol"}
+  ],
+  "clues": [
+    {"clue_id": "c1", "description": "Alice was at the cafe at 9pm", "linked_suspect_ids": ["s1"]},
+    {"clue_id": "c2", "description": "Carol was on a video call at 9pm", "linked_suspect_ids": ["s3"]},
+    {"clue_id": "c3", "description": "Bob's badge opened the museum door at 9pm", "linked_suspect_ids": ["s2"]}
+  ],
+  "timeline": [
+    {"event_id": "e1", "time": "21:00", "description": "Diamond stolen", "location": "museum"}
+  ],
+  "solution": {"culprit_id": "s2"}
+}
