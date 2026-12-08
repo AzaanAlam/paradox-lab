@@ -1,6 +1,6 @@
 # Paradox Lab — Frontend
 
-Interactive dark-themed deduction workspace built with Vite, React, TypeScript, and Tailwind CSS.
+Retro pixel-art indie detective workspace built with **Vite**, **React**, **TypeScript**, and **Tailwind CSS** in a warm mahogany, parchment, brass, and crimson palette.
 
 ## Quick Start
 
@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, click **New Case**, and inspect the **Suspects**, **Clues**, and **Timeline** tabs (or press keys `1`–`3` in the workspace to switch tabs).
+Open `http://localhost:5173`, select a mystery template (**Theft**, **Sabotage**, **Cybercrime**) and difficulty (**Easy**, **Medium**, **Hard**), and click **OPEN NEW CASE** to inspect the **Suspects**, **Clues**, and **Timeline** tabs (or press keys `1`–`3` in the workspace to switch tabs).
 
 > **Windows PowerShell note:** If `npm` fails due to `npm.ps1` script execution policy, run `npm.cmd install`, `npm.cmd run dev`, and `npm.cmd run build`.
 
@@ -42,7 +42,9 @@ To connect to the backend once available:
 
 - `src/api/caseApi.ts` — HTTP/mock abstraction layer for loading and solving cases
 - `src/types/case.ts` — TypeScript contracts matching `shared/example_case_public.json` and `docs/contract.md`
-- `src/pages/LandingPage.tsx` — Entry screen with the **New Case** action
-- `src/pages/WorkspacePage.tsx` — Case header, tab navigation, and keyboard shortcuts
+- `src/pages/LandingPage.tsx` — Indie detective desk title screen with **OPEN NEW CASE**, **Archive**, and **AI Lab** preview modals
+- `src/pages/WorkspacePage.tsx` — Case header, brass tab navigation, and `[1-3]` keyboard shortcuts
+- `src/components/IndieProps.tsx` — Pixel-art SVG desk & HUD icons
 - `src/components/tabs/` — `SuspectsTab`, `CluesTab`, and `TimelineTab` views
+- `public/landing-scene.jpg` — Pixel-art detective office desk backdrop
 - `public/example_case_public.json` — Local public case fixture served at `/example_case_public.json`

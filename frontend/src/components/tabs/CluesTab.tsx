@@ -11,7 +11,7 @@ export function CluesTab({ clues, suspects }: CluesTabProps) {
 
   if (clues.length === 0) {
     return (
-      <div className="rounded-xl border-2 border-dashed border-slate-800 bg-obsidian-900/70 p-8 text-center font-mono text-xs uppercase tracking-wider text-slate-400">
+      <div className="border-2 border-dashed border-wood-500 bg-espresso-800/80 p-8 text-center font-mono text-xs uppercase tracking-wider text-parchment-300">
         No evidence clues recorded yet.
       </div>
     );
@@ -33,26 +33,26 @@ export function CluesTab({ clues, suspects }: CluesTabProps) {
         return (
           <article
             key={clue.clue_id}
-            className={`relative rounded-xl border-2 p-5 shadow-dossier transition-all ${
+            className={`relative border-2 p-5 shadow-dossier transition-all ${
               isPinned
-                ? 'border-amber-400/70 bg-obsidian-900'
-                : 'border-slate-800 bg-obsidian-900/90 hover:border-slate-700'
+                ? 'border-brass-400 bg-espresso-700'
+                : 'border-wood-500 bg-espresso-800 hover:border-brass-500/70'
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  <span className="border border-brass-500/50 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-brass-300">
                     EVIDENCE // {clue.clue_id}
                   </span>
                   {isPinned && (
-                    <span className="rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    <span className="border border-brass-400 bg-brass-500/20 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-brass-300">
                       PINNED
                     </span>
                   )}
                 </div>
 
-                <p className="text-base leading-relaxed text-parchment-100">
+                <p className="text-base font-medium leading-relaxed text-parchment-100">
                   &ldquo;{clue.description}&rdquo;
                 </p>
               </div>
@@ -61,10 +61,10 @@ export function CluesTab({ clues, suspects }: CluesTabProps) {
                 <button
                   type="button"
                   onClick={() => togglePin(clue.clue_id)}
-                  className={`rounded-lg border px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider transition ${
+                  className={`border-2 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition ${
                     isPinned
-                      ? 'border-amber-400 bg-amber-500 text-obsidian-950'
-                      : 'border-slate-700 bg-obsidian-800 text-slate-300 hover:border-amber-400/60 hover:text-amber-300'
+                      ? 'border-brass-300/70 bg-gradient-to-b from-brass-400 to-brass-700 text-espresso-950 shadow-brassBtn'
+                      : 'border-wood-500 bg-espresso-900 text-parchment-200 hover:border-brass-400 hover:text-brass-300'
                   }`}
                 >
                   {isPinned ? 'Unpin' : 'Pin Clue'}
@@ -76,7 +76,7 @@ export function CluesTab({ clues, suspects }: CluesTabProps) {
                     return (
                       <span
                         key={suspectId}
-                        className="rounded border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-xs font-medium text-amber-300"
+                        className="border border-wood-500 bg-espresso-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-brass-300"
                       >
                         SUSPECT: {suspectName}
                       </span>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MagnifyingGlassBadge } from '../components/IndieProps';
 import { CluesTab } from '../components/tabs/CluesTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
@@ -44,30 +45,30 @@ export function WorkspacePage({
   ];
 
   return (
-    <div className="relative min-h-screen text-parchment-100">
-      <div aria-hidden="true" className="scanlines pointer-events-none fixed inset-0 z-20 opacity-35" />
-
-      <header className="relative z-10 border-b-2 border-slate-800 bg-obsidian-900/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <div className="relative min-h-screen px-4 py-5 text-parchment-200 sm:px-8">
+      <header className="wood-hud relative z-10 mx-auto max-w-5xl px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={onBackHome}
-              className="rounded-lg border border-slate-700 border-b-2 border-b-slate-950 bg-obsidian-800 px-3 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-amber-500/50 hover:text-amber-300 active:translate-y-px"
+              className="border-2 border-espresso-950 bg-wood-400 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px"
             >
-              &lt; Menu
+              &lt; Desk
             </button>
+
+            <MagnifyingGlassBadge />
 
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-mono text-lg font-bold tracking-tight text-parchment-100 sm:text-xl">
+                <h1 className="text-lg font-black tracking-tight text-parchment-100 sm:text-xl">
                   {caseData.title}
                 </h1>
-                <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-amber-300">
+                <span className="border border-brass-500/60 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">
                   FILE // {caseData.case_id}
                 </span>
               </div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-parchment-300">
                 Active Investigation Board
               </p>
             </div>
@@ -77,18 +78,18 @@ export function WorkspacePage({
             type="button"
             onClick={onReloadCase}
             disabled={isReloading}
-            className="rounded-lg border border-slate-700 border-b-2 border-b-slate-950 bg-obsidian-800 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-cyan-400/50 hover:text-cyan-300 active:translate-y-px disabled:opacity-50"
+            className="border-2 border-espresso-950 bg-wood-400 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:opacity-50"
           >
             {isReloading ? 'Syncing...' : 'Reload'}
           </button>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-5xl px-6 py-8">
+      <main className="relative z-10 mx-auto max-w-5xl py-7">
         {error && (
           <div
             role="alert"
-            className="mb-6 rounded-lg border border-rose-500/50 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-200"
+            className="mb-6 border-2 border-crimson-500 bg-crimson-900/40 px-4 py-3 font-mono text-xs text-parchment-100"
           >
             [ERROR] {error}
           </div>
@@ -98,7 +99,7 @@ export function WorkspacePage({
           <div
             role="tablist"
             aria-label="Case workspace sections"
-            className="inline-flex flex-wrap gap-2 rounded-xl border-2 border-slate-800 bg-obsidian-900 p-1.5 shadow-dossier"
+            className="inline-flex flex-wrap gap-2 border-2 border-wood-500 bg-espresso-800 p-1.5 shadow-dossier"
           >
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -109,17 +110,17 @@ export function WorkspacePage({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 rounded-lg border px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider transition ${
+                  className={`flex items-center gap-2 border-2 px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
                     isSelected
-                      ? 'border-amber-300/60 border-b-2 border-b-amber-700 bg-amber-500 text-obsidian-950 shadow-sm'
-                      : 'border-transparent text-slate-300 hover:bg-obsidian-800 hover:text-parchment-100'
+                      ? 'border-brass-300/70 bg-gradient-to-b from-brass-400 to-brass-700 font-black text-espresso-950 shadow-brassBtn'
+                      : 'border-transparent font-bold text-parchment-300 hover:bg-espresso-700 hover:text-parchment-100'
                   }`}
                 >
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] ${
+                    className={`px-1.5 py-0.5 text-[10px] ${
                       isSelected
-                        ? 'bg-obsidian-950/20 text-obsidian-950'
-                        : 'border border-slate-700 bg-obsidian-950 text-slate-400'
+                        ? 'bg-espresso-950/20 font-black text-espresso-950'
+                        : 'border border-wood-500 bg-espresso-900 text-brass-300'
                     }`}
                   >
                     {tab.keyHint}
@@ -128,8 +129,8 @@ export function WorkspacePage({
                   <span
                     className={`rounded-full px-2 py-0.5 text-[11px] ${
                       isSelected
-                        ? 'bg-obsidian-950/20 text-obsidian-950'
-                        : 'bg-obsidian-800 text-slate-400'
+                        ? 'bg-espresso-950/20 font-black text-espresso-950'
+                        : 'bg-espresso-900 text-parchment-300'
                     }`}
                   >
                     {tab.count}
@@ -139,7 +140,7 @@ export function WorkspacePage({
             })}
           </div>
 
-          <span className="hidden font-mono text-[11px] uppercase tracking-wider text-slate-500 sm:inline">
+          <span className="hidden font-mono text-[11px] uppercase tracking-wider text-parchment-300/75 sm:inline">
             Keys [1-3] Switch Tabs
           </span>
         </div>
