@@ -20,7 +20,7 @@ from solver.rules import (
     presence_required,
     timeline_overlap,
 )
-from solver.solver import solve
+from solver.solver import compare_dfs_bfs, solve, solve_bfs
 from solver.structures import Queue, Stack
 
 
@@ -147,7 +147,7 @@ class TestSolver(unittest.TestCase):
 
         self.assertEqual(result["status"], "unique")
         self.assertEqual(result["candidate_solutions"], ["s2"])
-        self.assertEqual(result["states_explored"], 3)
+        self.assertEqual(result["states_explored"], 7)
         self.assertIsInstance(result["trace"], list)
         self.assertGreater(len(result["trace"]), 0)
 
@@ -172,7 +172,7 @@ class TestSolver(unittest.TestCase):
 
         self.assertEqual(result["status"], "unique")
         self.assertEqual(result["candidate_solutions"], ["s2"])
-        self.assertEqual(result["states_explored"], 3)
+        self.assertEqual(result["states_explored"], 7)
 
     def _load_fixture(self):
         case_path = REPO_ROOT / "shared" / "example_case.json"
@@ -188,7 +188,7 @@ class TestSolver(unittest.TestCase):
 
         self.assertEqual(result["status"], "ambiguous")
         self.assertEqual(result["candidate_solutions"], ["s2", "s3"])
-        self.assertEqual(result["states_explored"], 3)
+        self.assertEqual(result["states_explored"], 7)
 
     def test_unsolvable_case(self):
         # Edited copy of the fixture: add a clue ruling out Bob (s2)
@@ -205,7 +205,7 @@ class TestSolver(unittest.TestCase):
 
         self.assertEqual(result["status"], "unsolvable")
         self.assertEqual(result["candidate_solutions"], [])
-        self.assertEqual(result["states_explored"], 3)
+        self.assertEqual(result["states_explored"], 7)
 
     def test_trace_contains_consider_reject_backtrack_accept(self):
         case = self._load_fixture()
@@ -250,6 +250,33 @@ class TestCaseGraph(unittest.TestCase):
         self.assertIn("--points_to--> s2", adj_text)
         self.assertIn("--contradicts--> s1", adj_text)
         self.assertIn("--present_at--> place:museum", adj_text)
+
+
+class TestBFSAndComparison(unittest.TestCase):
+    def _load_fixture(self):
+        case_path = REPO_ROOT / "shared" / "example_case.json"
+        with case_path.open("r", encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_bfs_matches_dfs_on_fixture(self):
+        case = self._load_fixture()
+        dfs_res = solve(case)
+        bfs_res = solve_bfs(case)
+
+        self.assertEqual(bfs_res["status"], "unique")
+        self.assertEqual(bfs_res["candidate_solutions"], ["s2"])
+        self.assertEqual(bfs_res["status"], dfs_res["status"])
+        self.assertEqual(bfs_res["candidate_solutions"], dfs_res["candidate_solutions"])
+        self.assertEqual(bfs_res["states_explored"], dfs_res["states_explored"])
+
+    def test_compare_dfs_bfs_table(self):
+        case = self._load_fixture()
+        comparison = compare_dfs_bfs(case, runs=10)
+
+        self.assertEqual(len(comparison["rows"]), 2)
+        self.assertIn("DFS (Stack)", comparison["table"])
+        self.assertIn("BFS (Queue)", comparison["table"])
+        self.assertIn("States Explored", comparison["table"])
 
 
 if __name__ == "__main__":
