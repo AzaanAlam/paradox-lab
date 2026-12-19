@@ -206,6 +206,26 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(result["candidate_solutions"], [])
         self.assertEqual(result["states_explored"], 3)
 
+    def test_trace_contains_consider_reject_backtrack_accept(self):
+        case = self._load_fixture()
+        result = solve(case)
+        trace = result["trace"]
+
+        actions = [entry["action"] for entry in trace]
+        self.assertIn("consider", actions)
+        self.assertIn("reject", actions)
+        self.assertIn("backtrack", actions)
+        self.assertIn("accept", actions)
+
+        reject_steps = [entry for entry in trace if entry["action"] == "reject"]
+        backtrack_steps = [entry for entry in trace if entry["action"] == "backtrack"]
+        self.assertGreaterEqual(len(reject_steps), 1)
+        self.assertGreaterEqual(len(backtrack_steps), 1)
+        self.assertEqual([entry["candidate"] for entry in reject_steps], ["s1", "s3"])
+        for entry in reject_steps:
+            self.assertTrue(entry.get("reason"))
+            self.assertTrue(entry.get("clue_id"))
+
 
 if __name__ == "__main__":
     unittest.main()
