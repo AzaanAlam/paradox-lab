@@ -1,16 +1,24 @@
 import type { CaseData, SolverResult } from '../types/case';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
-const LOCAL_SAMPLE_CASE_URL = '/example_case_public.json';
+// The backend URL lives in one place: VITE_API_URL (default http://localhost:8000),
+// which the Vite dev server uses as the proxy target in vite.config.ts.
+// Here we call the proxy with a relative path so the browser never makes a
+// cross-origin request (avoiding CORS).
+const PROXY_BASE = '/api';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-    ...init,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...init?.headers,
+      },
+      ...init,
+    });
+  } catch {
+    throw new Error('Cannot reach backend, is it running on port 8000?');
+  }
 
   if (!response.ok) {
     throw new Error(`Request failed (${response.status} ${response.statusText}) for ${url}`);
@@ -20,38 +28,23 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Loads a case by ID.
- * When VITE_API_BASE_URL is unset, reads the static public sample file.
- * When Azaan's backend is connected, hits GET {API_BASE_URL}/cases/{caseId}.
+ * Loads a case by ID from the backend.
+ * Maps to GET http://localhost:8000/cases/{caseId} through the proxy.
  */
 export async function fetchCase(caseId = 'case_001'): Promise<CaseData> {
-  if (!API_BASE_URL) {
-    return requestJson<CaseData>(LOCAL_SAMPLE_CASE_URL);
-  }
-
-  return requestJson<CaseData>(`${API_BASE_URL}/cases/${encodeURIComponent(caseId)}`);
+  return requestJson<CaseData>(`${PROXY_BASE}/cases/${encodeURIComponent(caseId)}`);
 }
 
 /**
  * Creates or opens a new investigation case.
- * Currently loads the sample public case; switchable to POST {API_BASE_URL}/cases.
+ * The backend has no create endpoint yet, so this just opens the sample case.
  */
 export async function createNewCase(): Promise<CaseData> {
-  if (!API_BASE_URL) {
-    return fetchCase('case_001');
-  }
-
-  return requestJson<CaseData>(`${API_BASE_URL}/cases`, {
-    method: 'POST',
-  });
+  return fetchCase('case_001');
 }
 
 export async function solveCase(caseId: string): Promise<SolverResult> {
-  if (!API_BASE_URL) {
-    throw new Error('Backend API is not configured yet (set VITE_API_BASE_URL to enable solving).');
-  }
-
-  return requestJson<SolverResult>(`${API_BASE_URL}/cases/${encodeURIComponent(caseId)}/solve`, {
+  return requestJson<SolverResult>(`${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/solve`, {
     method: 'POST',
   });
 }
