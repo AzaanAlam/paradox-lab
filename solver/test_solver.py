@@ -1,5 +1,6 @@
 """Tests for custom Stack/Queue structures and the DFS backtracking solver."""
 
+import copy
 import json
 import sys
 import unittest
@@ -172,31 +173,15 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(result["candidate_solutions"], ["s2"])
         self.assertEqual(result["states_explored"], 3)
 
+    def _load_fixture(self):
+        case_path = REPO_ROOT / "shared" / "example_case.json"
+        with case_path.open("r", encoding="utf-8") as f:
+            return json.load(f)
+
     def test_ambiguous_case(self):
-        case = {
-            "case_id": "case_ambiguous",
-            "title": "Two Suspects Left",
-            "suspects": [
-                {"suspect_id": "s1", "name": "Alice"},
-                {"suspect_id": "s2", "name": "Bob"},
-                {"suspect_id": "s3", "name": "Carol"},
-            ],
-            "clues": [
-                {
-                    "clue_id": "c1",
-                    "description": "Alice was at the cafe at 9pm",
-                    "linked_suspect_ids": ["s1"],
-                },
-            ],
-            "timeline": [
-                {
-                    "event_id": "e1",
-                    "time": "21:00",
-                    "description": "Diamond stolen",
-                    "location": "museum",
-                }
-            ],
-        }
+        # Edited copy of the fixture: remove Carol's alibi clue (c2)
+        case = copy.deepcopy(self._load_fixture())
+        case["clues"] = [c for c in case["clues"] if c["clue_id"] != "c2"]
 
         result = solve(case)
 
@@ -205,40 +190,21 @@ class TestSolver(unittest.TestCase):
         self.assertEqual(result["states_explored"], 3)
 
     def test_unsolvable_case(self):
-        case = {
-            "case_id": "case_unsolvable",
-            "title": "Everyone Has an Alibi",
-            "suspects": [
-                {"suspect_id": "s1", "name": "Alice"},
-                {"suspect_id": "s2", "name": "Bob"},
-            ],
-            "clues": [
-                {
-                    "clue_id": "c1",
-                    "description": "Alice was at the cafe at 9pm",
-                    "linked_suspect_ids": ["s1"],
-                },
-                {
-                    "clue_id": "c2",
-                    "description": "Bob was not at the museum at 9pm",
-                    "linked_suspect_ids": ["s2"],
-                },
-            ],
-            "timeline": [
-                {
-                    "event_id": "e1",
-                    "time": "21:00",
-                    "description": "Diamond stolen",
-                    "location": "museum",
-                }
-            ],
-        }
+        # Edited copy of the fixture: add a clue ruling out Bob (s2)
+        case = copy.deepcopy(self._load_fixture())
+        case["clues"].append(
+            {
+                "clue_id": "c4",
+                "description": "Bob was not at the museum at 9pm",
+                "linked_suspect_ids": ["s2"],
+            }
+        )
 
         result = solve(case)
 
         self.assertEqual(result["status"], "unsolvable")
         self.assertEqual(result["candidate_solutions"], [])
-        self.assertEqual(result["states_explored"], 2)
+        self.assertEqual(result["states_explored"], 3)
 
 
 if __name__ == "__main__":
