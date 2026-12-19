@@ -74,8 +74,18 @@ def solve(case, rules=None):
                     "step": step,
                     "action": "reject",
                     "candidate": suspect_id,
+                    "clue_id": clue.get("clue_id", ""),
                     "rule": rule_name,
                     "reason": reason,
+                }
+            )
+            step += 1
+            trace.append(
+                {
+                    "step": step,
+                    "action": "backtrack",
+                    "candidate": suspect_id,
+                    "reason": f"Backtracking after {rule_name} contradiction",
                 }
             )
             continue
