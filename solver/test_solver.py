@@ -10,6 +10,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from solver.rules import (
+    AlibiConflictRule,
+    PresenceRequiredRule,
+    TimelineOverlapRule,
+    alibi_conflict,
+    presence_required,
+    timeline_overlap,
+)
 from solver.solver import solve
 from solver.structures import Queue, Stack
 
@@ -50,6 +58,81 @@ class TestStructures(unittest.TestCase):
 
         with self.assertRaises(IndexError):
             queue.dequeue()
+
+
+class TestRules(unittest.TestCase):
+    def setUp(self):
+        self.timeline = [
+            {
+                "event_id": "e1",
+                "time": "21:00",
+                "description": "Diamond stolen",
+                "location": "museum",
+            }
+        ]
+
+    def test_alibi_conflict_rule(self):
+        rule = AlibiConflictRule()
+        alibi_clue = {
+            "clue_id": "c2",
+            "description": "Carol was on a video call at 9pm",
+            "linked_suspect_ids": ["s3"],
+        }
+        incriminating_clue = {
+            "clue_id": "c3",
+            "description": "Bob's badge opened the museum door at 9pm",
+            "linked_suspect_ids": ["s2"],
+        }
+
+        passed, reason = rule.check("s3", alibi_clue, self.timeline)
+        self.assertFalse(passed)
+        self.assertIn("alibi_conflict", reason)
+
+        passed_bob, reason_bob = alibi_conflict.check("s2", incriminating_clue, self.timeline)
+        self.assertTrue(passed_bob)
+        self.assertEqual(reason_bob, "")
+
+    def test_presence_required_rule(self):
+        rule = PresenceRequiredRule()
+        absent_clue = {
+            "clue_id": "c4",
+            "description": "Bob was not at the museum at 9pm",
+            "linked_suspect_ids": ["s2"],
+        }
+        present_clue = {
+            "clue_id": "c3",
+            "description": "Bob's badge opened the museum door at 9pm",
+            "linked_suspect_ids": ["s2"],
+        }
+
+        passed, reason = rule.check("s2", absent_clue, self.timeline)
+        self.assertFalse(passed)
+        self.assertIn("presence_required", reason)
+
+        passed_ok, reason_ok = presence_required.check("s2", present_clue, self.timeline)
+        self.assertTrue(passed_ok)
+        self.assertEqual(reason_ok, "")
+
+    def test_timeline_overlap_rule(self):
+        rule = TimelineOverlapRule()
+        overlap_clue = {
+            "clue_id": "c1",
+            "description": "Alice was at the cafe at 9pm",
+            "linked_suspect_ids": ["s1"],
+        }
+        same_place_clue = {
+            "clue_id": "c3",
+            "description": "Bob was at the museum at 9pm",
+            "linked_suspect_ids": ["s2"],
+        }
+
+        passed, reason = rule.check("s1", overlap_clue, self.timeline)
+        self.assertFalse(passed)
+        self.assertIn("timeline_overlap", reason)
+
+        passed_ok, reason_ok = timeline_overlap.check("s2", same_place_clue, self.timeline)
+        self.assertTrue(passed_ok)
+        self.assertEqual(reason_ok, "")
 
 
 class TestSolver(unittest.TestCase):
