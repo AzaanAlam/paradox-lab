@@ -1,62 +1,10 @@
 """DFS with backtracking solver for Paradox Lab cases."""
 
+from solver.rules import evaluate_rules
 from solver.structures import Stack
 
 
-NEGATION_PHRASES = (
-    "not at",
-    "was not at",
-    "wasn't at",
-    "never at",
-    "could not have",
-    "couldn't have",
-    "alibi",
-    "innocent",
-    "ruled out",
-)
-
-ALIBI_PHRASES = (
-    "was at",
-    "was in",
-    "was on",
-    "seen at",
-    "spotted at",
-    "away",
-    "elsewhere",
-    "video call",
-    "phone call",
-    "at home",
-    "out of town",
-)
-
-
-def _clue_rules_out_suspect(clue, suspect_id, crime_locations):
-    """Return True if the clue clears/eliminates the given suspect."""
-    if suspect_id not in clue.get("linked_suspect_ids", []):
-        return False
-
-    # Support explicit clue types if provided by a case
-    clue_type = str(clue.get("type", "")).lower()
-    if clue_type in ("alibi", "exclusion", "eliminates"):
-        return True
-    if clue_type in ("incriminating", "evidence", "motive"):
-        return False
-
-    text = clue.get("description", "").lower()
-
-    # Direct negation rules the suspect out even if the crime location is mentioned
-    if any(phrase in text for phrase in NEGATION_PHRASES):
-        return True
-
-    # A clue placing the suspect at the crime location does not clear them
-    if any(location and location in text for location in crime_locations):
-        return False
-
-    # Otherwise, an alibi placing the suspect somewhere else rules them out
-    return any(phrase in text for phrase in ALIBI_PHRASES)
-
-
-def solve(case):
+def solve(case, rules=None):
     """Check each suspect against all clues using DFS with backtracking.
 
     Returns a dict matching docs/contract.md:
@@ -68,12 +16,6 @@ def solve(case):
     suspects = case.get("suspects", [])
     clues = case.get("clues", [])
     timeline = case.get("timeline", [])
-
-    crime_locations = [
-        event.get("location", "").strip().lower()
-        for event in timeline
-        if event.get("location")
-    ]
 
     candidate_solutions = []
     trace = []
@@ -114,7 +56,8 @@ def solve(case):
             continue
 
         clue = clues[clue_index]
-        if _clue_rules_out_suspect(clue, suspect_id, crime_locations):
+        passed, rule_name, reason = evaluate_rules(suspect_id, clue, timeline, rules=rules)
+        if not passed:
             # Contradiction found: reject this suspect and backtrack
             step += 1
             trace.append(
@@ -122,7 +65,8 @@ def solve(case):
                     "step": step,
                     "action": "reject",
                     "candidate": suspect_id,
-                    "reason": clue.get("description", "Ruled out by clue"),
+                    "rule": rule_name,
+                    "reason": reason,
                 }
             )
             continue
