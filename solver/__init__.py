@@ -13,12 +13,13 @@ from solver.rules import (
     timeline_overlap,
 )
 from solver.solver import compare_dfs_bfs, solve, solve_bfs, what_if_disable_clue
-from solver.structures import Queue, Stack
+from solver.structures import HashTable, Queue, Stack
 
 __all__ = [
     "AlibiConflictRule",
     "CaseGraph",
     "DEFAULT_RULES",
+    "HashTable",
     "PresenceRequiredRule",
     "Queue",
     "Rule",

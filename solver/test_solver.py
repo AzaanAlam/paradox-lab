@@ -11,6 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from solver.benchmarks import run_all_benchmarks
 from solver.graph import build_case_graph
 from solver.rules import (
     AlibiConflictRule,
@@ -21,7 +22,7 @@ from solver.rules import (
     timeline_overlap,
 )
 from solver.solver import compare_dfs_bfs, solve, solve_bfs, what_if_disable_clue
-from solver.structures import Queue, Stack
+from solver.structures import HashTable, Queue, Stack
 
 
 class TestStructures(unittest.TestCase):
@@ -60,6 +61,33 @@ class TestStructures(unittest.TestCase):
 
         with self.assertRaises(IndexError):
             queue.dequeue()
+
+    def test_hash_table_put_get_update_delete_and_resize(self):
+        ht = HashTable(initial_capacity=4)
+        self.assertEqual(len(ht), 0)
+
+        # Insert enough keys to trigger resizing
+        for i in range(20):
+            ht.put(f"k{i}", i * 10)
+
+        self.assertEqual(len(ht), 20)
+        self.assertTrue("k5" in ht)
+        self.assertEqual(ht.get("k5"), 50)
+        self.assertIsNone(ht.get("missing"))
+        self.assertEqual(ht.get("missing", "fallback"), "fallback")
+
+        # Update existing key
+        ht.put("k5", 999)
+        self.assertEqual(ht.get("k5"), 999)
+        self.assertEqual(len(ht), 20)
+
+        # Delete key
+        ht.delete("k5")
+        self.assertFalse("k5" in ht)
+        self.assertEqual(len(ht), 19)
+
+        with self.assertRaises(KeyError):
+            ht.delete("k5")
 
 
 class TestRules(unittest.TestCase):
@@ -306,6 +334,18 @@ class TestWhatIf(unittest.TestCase):
         self.assertEqual(report["new_status"], "unique")
         self.assertFalse(report["status_changed"])
         self.assertFalse(report["answer_changed"])
+
+
+class TestBenchmarks(unittest.TestCase):
+    def test_benchmarks_run_and_docs_exist(self):
+        rows, table = run_all_benchmarks(n=200)
+        self.assertEqual(len(rows), 3)
+        self.assertIn("Stack vs list", table)
+        self.assertIn("Queue vs collections.deque", table)
+        self.assertIn("HashTable vs dict", table)
+
+        docs_file = REPO_ROOT / "docs" / "benchmarks.md"
+        self.assertTrue(docs_file.exists())
 
 
 if __name__ == "__main__":
