@@ -12,7 +12,7 @@ from solver.rules import (
     presence_required,
     timeline_overlap,
 )
-from solver.solver import compare_dfs_bfs, solve, solve_bfs
+from solver.solver import compare_dfs_bfs, solve, solve_bfs, what_if_disable_clue
 from solver.structures import Queue, Stack
 
 __all__ = [
@@ -32,4 +32,5 @@ __all__ = [
     "solve",
     "solve_bfs",
     "timeline_overlap",
+    "what_if_disable_clue",
 ]
