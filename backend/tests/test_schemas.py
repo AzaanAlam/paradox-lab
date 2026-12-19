@@ -104,5 +104,22 @@ def test_get_case_unknown_id_returns_404():
     assert response.status_code == 404
 
 
+def test_accuse_correct_suspect():
+    response = client.post("/cases/case_001/accuse", json={"suspect_id": "s2"})
+    assert response.status_code == 200
+    assert response.json() == {"correct": True, "culprit_id": "s2"}
+
+
+def test_accuse_wrong_suspect():
+    response = client.post("/cases/case_001/accuse", json={"suspect_id": "s1"})
+    assert response.status_code == 200
+    assert response.json() == {"correct": False, "culprit_id": "s2"}
+
+
+def test_accuse_unknown_case_returns_404():
+    response = client.post("/cases/nope/accuse", json={"suspect_id": "s2"})
+    assert response.status_code == 404
+
+
 if __name__ == "__main__":
     pytest.main([__file__])

@@ -61,6 +61,23 @@ class PublicCase(BaseModel):
     timeline: list[TimelineEvent]
 
 
+class AccusationRequest(BaseModel):
+    """Body for an accusation: which suspect the player thinks is guilty."""
+
+    suspect_id: str
+
+
+class AccusationResult(BaseModel):
+    """Result of an accusation.
+
+    The culprit is revealed here only after an accusation is made; it is never
+    returned by the public GET case endpoint.
+    """
+
+    correct: bool
+    culprit_id: str
+
+
 def to_public_case(case: Case) -> PublicCase:
     """Convert a full Case into a PublicCase, dropping the solution field."""
     return PublicCase(

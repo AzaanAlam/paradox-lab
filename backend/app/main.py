@@ -10,7 +10,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 
-from app.models.schemas import Case, PublicCase, to_public_case
+from app.models.schemas import (
+    AccusationRequest,
+    AccusationResult,
+    Case,
+    PublicCase,
+    to_public_case,
+)
 
 # The case fixtures live outside backend/, in the repo's shared/ folder.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -47,3 +53,14 @@ def health() -> dict:
 def get_case(case_id: str) -> PublicCase:
     """Return a case with the solution stripped out."""
     return to_public_case(_load_case(case_id))
+
+
+@app.post("/cases/{case_id}/accuse", response_model=AccusationResult)
+def accuse(case_id: str, body: AccusationRequest) -> AccusationResult:
+    """Accept an accusation and reveal whether it matches the hidden culprit.
+
+    The culprit is only exposed in this response, after an accusation is made.
+    """
+    case = _load_case(case_id)
+    correct = body.suspect_id == case.solution.culprit_id
+    return AccusationResult(correct=correct, culprit_id=case.solution.culprit_id)
