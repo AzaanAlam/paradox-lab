@@ -4,6 +4,15 @@ from solver.rules import evaluate_rules
 from solver.structures import Stack
 
 
+def _determine_status(candidate_solutions):
+    """Map surviving candidate solutions to unique, ambiguous, or unsolvable."""
+    if len(candidate_solutions) == 1:
+        return "unique"
+    if len(candidate_solutions) > 1:
+        return "ambiguous"
+    return "unsolvable"
+
+
 def solve(case, rules=None):
     """Check each suspect against all clues using DFS with backtracking.
 
@@ -74,15 +83,8 @@ def solve(case, rules=None):
         # Consistent with this clue: go deeper to check the next clue
         stack.push((suspect_id, clue_index + 1))
 
-    if len(candidate_solutions) == 1:
-        status = "unique"
-    elif len(candidate_solutions) > 1:
-        status = "ambiguous"
-    else:
-        status = "unsolvable"
-
     return {
-        "status": status,
+        "status": _determine_status(candidate_solutions),
         "candidate_solutions": candidate_solutions,
         "states_explored": states_explored,
         "trace": trace,
