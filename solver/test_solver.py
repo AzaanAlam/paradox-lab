@@ -11,6 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from solver.graph import build_case_graph
 from solver.rules import (
     AlibiConflictRule,
     PresenceRequiredRule,
@@ -225,6 +226,30 @@ class TestSolver(unittest.TestCase):
         for entry in reject_steps:
             self.assertTrue(entry.get("reason"))
             self.assertTrue(entry.get("clue_id"))
+
+
+class TestCaseGraph(unittest.TestCase):
+    def test_fixture_graph_and_adjacency_list(self):
+        case_path = REPO_ROOT / "shared" / "example_case.json"
+        with case_path.open("r", encoding="utf-8") as f:
+            case = json.load(f)
+
+        graph = build_case_graph(case)
+
+        node_types = {info["type"] for info in graph.nodes.values()}
+        self.assertEqual(node_types, {"suspect", "clue", "place", "event"})
+
+        self.assertIn(("s1", "contradicts"), graph.get_neighbors("c1"))
+        self.assertIn(("s3", "contradicts"), graph.get_neighbors("c2"))
+        self.assertIn(("s2", "points_to"), graph.get_neighbors("c3"))
+        self.assertIn(("place:museum", "present_at"), graph.get_neighbors("e1"))
+        self.assertIn(("place:cafe", "present_at"), graph.get_neighbors("s1"))
+        self.assertIn(("place:museum", "present_at"), graph.get_neighbors("s2"))
+
+        adj_text = graph.format_adjacency_list()
+        self.assertIn("--points_to--> s2", adj_text)
+        self.assertIn("--contradicts--> s1", adj_text)
+        self.assertIn("--present_at--> place:museum", adj_text)
 
 
 if __name__ == "__main__":

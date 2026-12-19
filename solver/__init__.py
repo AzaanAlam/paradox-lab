@@ -1,5 +1,6 @@
 """Paradox Lab solver package."""
 
+from solver.graph import CaseGraph, build_case_graph
 from solver.rules import (
     AlibiConflictRule,
     DEFAULT_RULES,
@@ -16,6 +17,7 @@ from solver.structures import Queue, Stack
 
 __all__ = [
     "AlibiConflictRule",
+    "CaseGraph",
     "DEFAULT_RULES",
     "PresenceRequiredRule",
     "Queue",
@@ -23,6 +25,7 @@ __all__ = [
     "Stack",
     "TimelineOverlapRule",
     "alibi_conflict",
+    "build_case_graph",
     "evaluate_rules",
     "presence_required",
     "solve",
