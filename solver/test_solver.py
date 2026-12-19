@@ -20,7 +20,7 @@ from solver.rules import (
     presence_required,
     timeline_overlap,
 )
-from solver.solver import compare_dfs_bfs, solve, solve_bfs
+from solver.solver import compare_dfs_bfs, solve, solve_bfs, what_if_disable_clue
 from solver.structures import Queue, Stack
 
 
@@ -277,6 +277,35 @@ class TestBFSAndComparison(unittest.TestCase):
         self.assertIn("DFS (Stack)", comparison["table"])
         self.assertIn("BFS (Queue)", comparison["table"])
         self.assertIn("States Explored", comparison["table"])
+
+
+class TestWhatIf(unittest.TestCase):
+    def _load_fixture(self):
+        case_path = REPO_ROOT / "shared" / "example_case.json"
+        with case_path.open("r", encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_disabling_key_clue_changes_status(self):
+        case = self._load_fixture()
+        report = what_if_disable_clue(case, "c1")
+
+        self.assertTrue(report["clue_found"])
+        self.assertEqual(report["original_status"], "unique")
+        self.assertEqual(report["new_status"], "ambiguous")
+        self.assertEqual(report["original_solutions"], ["s2"])
+        self.assertEqual(report["new_solutions"], ["s1", "s2"])
+        self.assertTrue(report["status_changed"])
+        self.assertTrue(report["answer_changed"])
+
+    def test_disabling_non_eliminating_clue_keeps_answer(self):
+        case = self._load_fixture()
+        report = what_if_disable_clue(case, "c3")
+
+        self.assertTrue(report["clue_found"])
+        self.assertEqual(report["original_status"], "unique")
+        self.assertEqual(report["new_status"], "unique")
+        self.assertFalse(report["status_changed"])
+        self.assertFalse(report["answer_changed"])
 
 
 if __name__ == "__main__":

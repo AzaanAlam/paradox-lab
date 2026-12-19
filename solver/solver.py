@@ -234,6 +234,39 @@ def compare_dfs_bfs(case, runs=100):
     }
 
 
+def what_if_disable_clue(case, clue_id, algorithm="dfs"):
+    """Disable one clue by clue_id, rerun the solver, and report if the answer changed."""
+    solver_fn = solve_bfs if algorithm == "bfs" else solve
+
+    original_clues = case.get("clues", [])
+    remaining_clues = [c for c in original_clues if c.get("clue_id") != clue_id]
+    clue_found = len(remaining_clues) < len(original_clues)
+
+    modified_case = dict(case)
+    modified_case["clues"] = remaining_clues
+
+    original_result = solver_fn(case)
+    new_result = solver_fn(modified_case)
+
+    status_changed = original_result["status"] != new_result["status"]
+    solutions_changed = (
+        original_result["candidate_solutions"] != new_result["candidate_solutions"]
+    )
+
+    return {
+        "disabled_clue_id": clue_id,
+        "clue_found": clue_found,
+        "original_status": original_result["status"],
+        "new_status": new_result["status"],
+        "original_solutions": original_result["candidate_solutions"],
+        "new_solutions": new_result["candidate_solutions"],
+        "status_changed": status_changed,
+        "answer_changed": status_changed or solutions_changed,
+        "original_result": original_result,
+        "new_result": new_result,
+    }
+
+
 if __name__ == "__main__":
     fixture_path = REPO_ROOT / "shared" / "example_case.json"
     with fixture_path.open("r", encoding="utf-8") as f:
