@@ -1,3 +1,7 @@
+export type GameMode = 'murder' | 'theft' | 'missing_person';
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
 export interface Suspect {
   suspect_id: string;
   name: string;
@@ -19,6 +23,7 @@ export interface TimelineEvent {
 export interface CaseData {
   case_id: string;
   title: string;
+  mode?: GameMode;
   suspects: Suspect[];
   clues: Clue[];
   timeline: TimelineEvent[];

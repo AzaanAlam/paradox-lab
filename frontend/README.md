@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, select a mystery template (**Theft**, **Sabotage**, **Cybercrime**) and difficulty (**Easy**, **Medium**, **Hard**), and click **OPEN NEW CASE** to inspect the **Suspects**, **Clues**, and **Timeline** tabs (or press keys `1`–`3` in the workspace to switch tabs).
+Open `http://localhost:5173`, select a mystery template (**Murder**, **Theft**, **Missing Person**) and difficulty (**Easy**, **Medium**, **Hard**), and click **OPEN NEW CASE** to watch the mode's intro briefing and inspect the **Suspects**, **Clues**, and **Timeline** tabs (or press keys `1`–`3` in the workspace to switch tabs).
 
 > **Windows PowerShell note:** If `npm` fails due to `npm.ps1` script execution policy, run `npm.cmd install`, `npm.cmd run dev`, and `npm.cmd run build`.
 

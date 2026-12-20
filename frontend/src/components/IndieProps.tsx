@@ -1,3 +1,5 @@
+import type { GameMode } from '../types/case';
+
 export function MagnifyingGlassBadge() {
   return (
     <svg
@@ -173,7 +175,23 @@ export function FountainPenAndStampProp() {
   );
 }
 
-export function DeskCardIcon({ kind }: { kind: 'theft' | 'sabotage' | 'cybercrime' }) {
+export function DeskCardIcon({ kind }: { kind: GameMode }) {
+  if (kind === 'murder') {
+    return (
+      <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
+        {/* Pixel crime-scene dagger */}
+        <polygon points="33,6 37,10 21,26 17,22" fill="#e6dcc6" stroke="#261811" strokeWidth="2" />
+        <line x1="33" y1="9" x2="21" y2="21" stroke="#fff8e8" strokeWidth="1.5" />
+        {/* Brass crossguard & mahogany hilt */}
+        <rect x="13" y="21" width="10" height="4" transform="rotate(45 18 23)" fill="#d99b38" stroke="#261811" strokeWidth="1.8" />
+        <polygon points="15,24 19,28 12,35 8,31" fill="#5a3623" stroke="#261811" strokeWidth="2" />
+        <circle cx="9" cy="34" r="2.2" fill="#c98c2b" stroke="#261811" strokeWidth="1.5" />
+        {/* Crimson evidence drops */}
+        <circle cx="33" cy="24" r="3" fill="#b83a2d" stroke="#261811" strokeWidth="1.5" />
+        <circle cx="28" cy="31" r="2" fill="#b83a2d" stroke="#261811" strokeWidth="1.3" />
+      </svg>
+    );
+  }
   if (kind === 'theft') {
     return (
       <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
@@ -185,28 +203,23 @@ export function DeskCardIcon({ kind }: { kind: 'theft' | 'sabotage' | 'cybercrim
       </svg>
     );
   }
-  if (kind === 'sabotage') {
-    return (
-      <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
-        <circle cx="20" cy="20" r="10" fill="#c97a1e" stroke="#261811" strokeWidth="2.2" />
-        <circle cx="20" cy="20" r="4" fill="#f2e4c9" stroke="#261811" strokeWidth="1.8" />
-        <rect x="17" y="5" width="6" height="5" fill="#261811" />
-        <rect x="17" y="30" width="6" height="5" fill="#261811" />
-        <rect x="5" y="17" width="5" height="6" fill="#261811" />
-        <rect x="30" y="17" width="5" height="6" fill="#261811" />
-        <path d="M23 17 L35 7 L38 10 L26 20 Z" fill="#dfd0b0" stroke="#261811" strokeWidth="1.8" />
-      </svg>
-    );
-  }
   return (
     <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
-      <rect x="7" y="6" width="30" height="20" rx="2" fill="#4a2c1d" stroke="#261811" strokeWidth="2.2" />
-      <rect x="11" y="10" width="22" height="12" fill="#261811" />
-      <text x="13" y="19" fill="#f2e4c9" fontSize="8" fontWeight="bold" fontFamily="monospace">
-        &gt;_
+      {/* Missing person pinned flyer */}
+      <rect x="10" y="5" width="24" height="30" rx="1.5" fill="#f5efe0" stroke="#261811" strokeWidth="2.2" />
+      <circle cx="22" cy="7" r="2.4" fill="#b83a2d" stroke="#261811" strokeWidth="1.4" />
+      {/* Silhouette portrait box */}
+      <rect x="14" y="11" width="16" height="14" fill="#d8c39b" stroke="#634636" strokeWidth="1.4" />
+      <circle cx="22" cy="16" r="3" fill="#3d2316" />
+      <path d="M16 25 C16 21 28 21 28 25" fill="#3d2316" />
+      {/* Question badge */}
+      <circle cx="33" cy="29" r="6" fill="#d99b38" stroke="#261811" strokeWidth="1.8" />
+      <text x="30.5" y="32.5" fill="#261811" fontSize="9.5" fontWeight="bold" fontFamily="monospace">
+        ?
       </text>
-      <rect x="17" y="26" width="10" height="4" fill="#785235" stroke="#261811" strokeWidth="1.5" />
-      <rect x="11" y="30" width="22" height="4" fill="#5c3422" stroke="#261811" strokeWidth="1.8" />
+      {/* Caption lines */}
+      <line x1="14" y1="29" x2="24" y2="29" stroke="#634636" strokeWidth="1.8" />
+      <line x1="14" y1="32" x2="22" y2="32" stroke="#634636" strokeWidth="1.5" />
     </svg>
   );
 }

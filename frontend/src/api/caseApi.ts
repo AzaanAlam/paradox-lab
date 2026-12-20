@@ -1,4 +1,4 @@
-import type { CaseData, SolverResult } from '../types/case';
+import type { CaseData, Difficulty, GameMode, SolverResult } from '../types/case';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
 const LOCAL_SAMPLE_CASE_URL = '/example_case_public.json';
@@ -33,16 +33,21 @@ export async function fetchCase(caseId = 'case_001'): Promise<CaseData> {
 }
 
 /**
- * Creates or opens a new investigation case.
+ * Creates or opens a new investigation case for the chosen mode and difficulty.
  * Currently loads the sample public case; switchable to POST {API_BASE_URL}/cases.
  */
-export async function createNewCase(): Promise<CaseData> {
+export async function createNewCase(
+  mode?: GameMode,
+  difficulty?: Difficulty,
+): Promise<CaseData> {
   if (!API_BASE_URL) {
-    return fetchCase('case_001');
+    const sampleCase = await fetchCase('case_001');
+    return mode ? { ...sampleCase, mode } : sampleCase;
   }
 
   return requestJson<CaseData>(`${API_BASE_URL}/cases`, {
     method: 'POST',
+    body: JSON.stringify({ mode, difficulty }),
   });
 }
 

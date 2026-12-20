@@ -1,31 +1,30 @@
 import { useState } from 'react';
 import { DeskCardIcon, MagnifyingGlassBadge } from '../components/IndieProps';
+import type { Difficulty, GameMode } from '../types/case';
 
 interface LandingPageProps {
-  onNewCase: () => void;
+  onNewCase: (mode: GameMode, difficulty: Difficulty) => void;
   isLoading: boolean;
   error: string | null;
 }
 
-type TemplateChoice = 'theft' | 'sabotage' | 'cybercrime';
-type DifficultyChoice = 'easy' | 'medium' | 'hard';
 type ModalKind = 'archive' | 'ai-lab' | null;
 
-const TEMPLATE_OPTIONS: Array<{ id: TemplateChoice; label: string }> = [
+const TEMPLATE_OPTIONS: Array<{ id: GameMode; label: string }> = [
+  { id: 'murder', label: 'Murder' },
   { id: 'theft', label: 'Theft' },
-  { id: 'sabotage', label: 'Sabotage' },
-  { id: 'cybercrime', label: 'Cybercrime' },
+  { id: 'missing_person', label: 'Missing Person' },
 ];
 
-const DIFFICULTY_OPTIONS: Array<{ id: DifficultyChoice; label: string }> = [
+const DIFFICULTY_OPTIONS: Array<{ id: Difficulty; label: string }> = [
   { id: 'easy', label: 'Easy' },
   { id: 'medium', label: 'Medium' },
   { id: 'hard', label: 'Hard' },
 ];
 
 export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateChoice>('theft');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>('easy');
+  const [selectedTemplate, setSelectedTemplate] = useState<GameMode>('murder');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('easy');
   const [modal, setModal] = useState<ModalKind>(null);
 
   return (
@@ -211,7 +210,7 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={onNewCase}
+            onClick={() => onNewCase(selectedTemplate, selectedDifficulty)}
             disabled={isLoading}
             className="wax-seal-cta rounded-full px-[2.1vw] py-[0.42vw] font-pixel-btn text-[clamp(15px,1.55vw,23px)] font-normal tracking-[0.09em] text-[#fff6e6] drop-shadow-[0_2px_0_#3b0d09] transition disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -254,7 +253,7 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
                     type="button"
                     onClick={() => {
                       setModal(null);
-                      onNewCase();
+                      onNewCase(selectedTemplate, selectedDifficulty);
                     }}
                     className="wax-seal-cta rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
                   >

@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
+import { MODE_LABELS } from '../components/IntroVideoPlayer';
 import { CluesTab } from '../components/tabs/CluesTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
-import type { CaseData } from '../types/case';
+import type { CaseData, GameMode } from '../types/case';
 
 type WorkspaceTabId = 'suspects' | 'clues' | 'timeline';
 
 interface WorkspacePageProps {
   caseData: CaseData;
+  mode: GameMode;
   onBackHome: () => void;
+  onReplayIntro: () => void;
   onReloadCase: () => void;
   isReloading: boolean;
   error: string | null;
@@ -17,7 +20,9 @@ interface WorkspacePageProps {
 
 export function WorkspacePage({
   caseData,
+  mode,
   onBackHome,
+  onReplayIntro,
   onReloadCase,
   isReloading,
   error,
@@ -67,6 +72,9 @@ export function WorkspacePage({
                 <span className="border border-brass-500/60 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">
                   FILE // {caseData.case_id}
                 </span>
+                <span className="border border-crimson-500/70 bg-crimson-900/50 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-parchment-100">
+                  {MODE_LABELS[mode]}
+                </span>
               </div>
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-parchment-300">
                 Active Investigation Board
@@ -74,14 +82,23 @@ export function WorkspacePage({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onReloadCase}
-            disabled={isReloading}
-            className="border-2 border-espresso-950 bg-wood-400 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:opacity-50"
-          >
-            {isReloading ? 'Syncing...' : 'Reload'}
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="border-2 border-espresso-950 bg-wood-500 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px"
+            >
+              Replay Intro
+            </button>
+            <button
+              type="button"
+              onClick={onReloadCase}
+              disabled={isReloading}
+              className="border-2 border-espresso-950 bg-wood-400 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:opacity-50"
+            >
+              {isReloading ? 'Syncing...' : 'Reload'}
+            </button>
+          </div>
         </div>
       </header>
 
