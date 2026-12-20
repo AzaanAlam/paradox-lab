@@ -27,25 +27,26 @@ from app.models.schemas import (
     CreateCaseRequest,
     FullSolverResult,
     GatedSolverTrace,
+    MlRankingResult,
     PublicCase,
+    SolverCompareResult,
     SolverTraceResult,
     TheoryRequest,
     to_public_case,
 )
-from app.services.generator import DIFFICULTY_SETTINGS
+from app.services.generator import DIFFICULTY_SETTINGS, SUPPORTED_TEMPLATES
 from app.services.validator import generate_valid_case
 
 # The case fixtures live outside backend/, in the repo's shared/ folder.
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SHARED_DIR = REPO_ROOT / "shared"
 
-# The solver lives in the sibling `solver/` package, so it is only importable
-# when the repo root is on sys.path. Insert it here (matching solver/*.py) so
-# this works no matter which directory uvicorn is launched from.
+# The solver and ML packages live at the repo root, so ensure it is on sys.path.
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from solver.solver import solve  # noqa: E402
+from ml.rank import rank as rank_suspects  # noqa: E402
+from solver.solver import compare_dfs_bfs, solve, solve_bfs  # noqa: E402
 
 app = FastAPI(title="Paradox Lab API")
 
@@ -124,7 +125,7 @@ def health() -> dict:
 @app.post("/cases", response_model=PublicCase, status_code=201)
 def create_case(body: CreateCaseRequest) -> PublicCase:
     """Generate and store a new case, returning it with the solution stripped out."""
-    if body.template != "theft":
+    if body.template not in SUPPORTED_TEMPLATES:
         raise HTTPException(status_code=400, detail=f"Unknown template: {body.template!r}")
     if body.difficulty not in DIFFICULTY_SETTINGS:
         raise HTTPException(status_code=400, detail=f"Unknown difficulty: {body.difficulty!r}")
@@ -268,15 +269,23 @@ def solver_trace(case_id: str) -> GatedSolverTrace:
 
 
 @app.get("/cases/{case_id}/solver-trace-full", response_model=FullSolverResult)
-def solver_trace_full(case_id: str) -> FullSolverResult:
-    """Return the full solver result, including candidate_solutions and accept steps.
+def solver_trace_full(case_id: str, algorithm: str = "dfs") -> FullSolverResult:
+    """Return the full solver result for DFS or BFS (`?algorithm=dfs|bfs`).
 
     This reveals the answer, so the frontend only calls it after the player
     explicitly runs the AI Lab solver (which warns that the answer is revealed).
     """
+    algo = algorithm.strip().lower()
+    if algo not in ("dfs", "bfs"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported algorithm: {algorithm!r} (expected 'dfs' or 'bfs')",
+        )
+
     case = _get_case(case_id)
+    solver_fn = solve if algo == "dfs" else solve_bfs
     start = time.perf_counter()
-    result = solve(case.model_dump())
+    result = solver_fn(case.model_dump())
     runtime_ms = round((time.perf_counter() - start) * 1000, 4)
     return FullSolverResult(
         status=result["status"],
@@ -284,4 +293,24 @@ def solver_trace_full(case_id: str) -> FullSolverResult:
         states_explored=result["states_explored"],
         trace=result["trace"],
         runtime_ms=runtime_ms,
+        algorithm=algo,
     )
+
+
+@app.get("/cases/{case_id}/compare", response_model=SolverCompareResult)
+def compare_algorithms(case_id: str) -> SolverCompareResult:
+    """Run both DFS (Stack) and BFS (Queue) and return the comparison report."""
+    case = _get_case(case_id)
+    comparison = compare_dfs_bfs(case.model_dump())
+    return SolverCompareResult(**comparison)
+
+
+@app.get("/cases/{case_id}/ranking", response_model=MlRankingResult)
+def get_case_ranking(case_id: str) -> MlRankingResult:
+    """Return ML suspect ranking computed strictly from public case fields.
+
+    If the Joblib model file has not been trained yet, returns status
+    `"model not trained"` with an empty rankings list.
+    """
+    public_case = to_public_case(_get_case(case_id))
+    return MlRankingResult(**rank_suspects(public_case.model_dump()))

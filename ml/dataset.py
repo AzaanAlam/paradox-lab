@@ -26,6 +26,7 @@ if str(BACKEND_DIR) not in sys.path:
 from ml.features import FEATURE_COLUMNS, extract_features  # noqa: E402
 
 DIFFICULTIES: tuple[str, ...] = ("easy", "medium", "hard")
+TEMPLATES: tuple[str, ...] = ("theft", "missing_person", "murder")
 
 DATASET_COLUMNS: tuple[str, ...] = ("case_id", "template", "suspect_id") + FEATURE_COLUMNS + ("label",)
 
@@ -108,11 +109,29 @@ def generate_cases_batch(
     return cases
 
 
+def generate_all_templates_batch(
+    count_per_difficulty: int = 10,
+    start_seed: int = 1,
+) -> list[dict[str, Any]]:
+    """Generate valid unique cases across theft, missing_person, and murder."""
+    cases: list[dict[str, Any]] = []
+    seed = start_seed
+    for template in TEMPLATES:
+        batch = generate_cases_batch(
+            count_per_difficulty=count_per_difficulty,
+            template=template,
+            start_seed=seed,
+        )
+        cases.extend(batch)
+        seed += count_per_difficulty * len(DIFFICULTIES)
+    return cases
+
+
 def main() -> None:
-    """Generate ml/dataset_sample.csv from 60 generated theft cases (20 per difficulty)."""
+    """Generate ml/dataset_sample.csv across all 3 templates (90 cases)."""
     output_path = REPO_ROOT / "ml" / "dataset_sample.csv"
 
-    cases = generate_cases_batch(count_per_difficulty=20, template="theft", start_seed=1)
+    cases = generate_all_templates_batch(count_per_difficulty=10, start_seed=1)
     rows = build_dataset_rows(cases)
     write_dataset_csv(rows, output_path)
     print(f"Wrote {len(rows)} rows from {len(cases)} generated case(s) to {output_path}")

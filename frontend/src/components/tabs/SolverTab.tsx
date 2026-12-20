@@ -1,11 +1,19 @@
-import { useState } from 'react';
-import { getSolverTrace } from '../../api/caseApi';
-import type { MlRankingResult, SolverResult, SolverTraceStep, Suspect } from '../../types/case';
+import { useEffect, useState } from 'react';
+import { compareSolvers, fetchRanking, getSolverTrace } from '../../api/caseApi';
+import type {
+  MlRankingResult,
+  SolverCompareResult,
+  SolverResult,
+  SolverTraceStep,
+  Suspect,
+} from '../../types/case';
 
 interface SolverTabProps {
   caseId: string;
   suspects: Suspect[];
 }
+
+type AlgorithmChoice = 'dfs' | 'bfs';
 
 // Action colour mapping (dark detective theme).
 const ACTION_TONES: Record<string, string> = {
@@ -15,34 +23,55 @@ const ACTION_TONES: Record<string, string> = {
   accept: 'text-sage-400',
 };
 
-// Real output captured from `ml.rank.rank(case_001)` trained on 60 generated theft cases.
-// Replace with GET /api/cases/{caseId}/ranking once the backend route is added.
-const SAMPLE_ML_RANKING: MlRankingResult = {
-  status: 'ok',
-  rankings: [
-    { suspect_id: 's2', score: 0.9386 },
-    { suspect_id: 's1', score: 0.0045 },
-    { suspect_id: 's3', score: 0.0045 },
-  ],
-};
-
 function actionClass(action: string): string {
   return ACTION_TONES[action] ?? 'text-parchment-300';
 }
 
 export function SolverTab({ caseId, suspects }: SolverTabProps) {
+  const [algorithm, setAlgorithm] = useState<AlgorithmChoice>('dfs');
   const [result, setResult] = useState<SolverResult | null>(null);
+  const [comparison, setComparison] = useState<SolverCompareResult | null>(null);
+  const [mlRanking, setMlRanking] = useState<MlRankingResult | null>(null);
+  const [mlError, setMlError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const nameById = new Map(suspects.map((s) => [s.suspect_id, s.name]));
   const formatSuspect = (id: string) => `${nameById.get(id) ?? id} (${id})`;
+  const candidateNames = (ids: string[]) => ids.map(formatSuspect).join(', ');
 
-  const runSolver = async () => {
+  // Load live ML ranking immediately (it only uses public case fields, never leaks solution).
+  useEffect(() => {
+    let active = true;
+    setMlError(null);
+    setResult(null);
+    setComparison(null);
+
+    fetchRanking(caseId)
+      .then((data) => {
+        if (active) setMlRanking(data);
+      })
+      .catch((err) => {
+        if (active) {
+          setMlError(err instanceof Error ? err.message : 'Failed to load ML ranking.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [caseId]);
+
+  const runSolver = async (selectedAlgo: AlgorithmChoice) => {
     setIsRunning(true);
     setError(null);
     try {
-      setResult(await getSolverTrace(caseId));
+      const [traceData, compareData] = await Promise.all([
+        getSolverTrace(caseId, selectedAlgo),
+        compareSolvers(caseId),
+      ]);
+      setResult(traceData);
+      setComparison(compareData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to run the solver.');
     } finally {
@@ -50,15 +79,16 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
     }
   };
 
-  const candidateNames = (ids: string[]) => ids.map(formatSuspect).join(', ');
+  const handleAlgorithmChange = (nextAlgo: AlgorithmChoice) => {
+    setAlgorithm(nextAlgo);
+    // If the solver has already been run, switching algorithms immediately updates the trace.
+    if (result !== null) {
+      void runSolver(nextAlgo);
+    }
+  };
 
-  // Only show sample preview ranking for case_001 until GET /cases/{id}/ranking exists.
-  const mlRanking: MlRankingResult =
-    caseId === 'case_001'
-      ? SAMPLE_ML_RANKING
-      : { status: 'model not trained', rankings: [] };
-
-  const topMl = mlRanking.status === 'ok' ? mlRanking.rankings[0] ?? null : null;
+  const topMl =
+    mlRanking && mlRanking.status === 'ok' ? (mlRanking.rankings[0] ?? null) : null;
   const mlTopRejectedBySolver =
     result !== null &&
     topMl !== null &&
@@ -72,17 +102,32 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
             Warning: running the solver reveals the answer.
           </p>
           <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-parchment-300/75">
-            AI Lab // DFS + Backtracking vs. ML Ranking
+            AI Lab // DFS vs. BFS Comparison &amp; Live ML Ranking
           </p>
         </div>
-        <button
-          type="button"
-          onClick={runSolver}
-          disabled={isRunning}
-          className="border-2 border-brass-300/70 bg-gradient-to-b from-brass-400 to-brass-700 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-espresso-950 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isRunning ? 'Running...' : 'Run solver'}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-parchment-200">
+            <span>Algorithm</span>
+            <select
+              value={algorithm}
+              onChange={(event) => handleAlgorithmChange(event.target.value as AlgorithmChoice)}
+              className="border-2 border-wood-500 bg-espresso-900 px-3 py-1.5 font-mono text-xs font-bold text-brass-300 focus:border-brass-400 focus:outline-none"
+            >
+              <option value="dfs">DFS (Stack)</option>
+              <option value="bfs">BFS (Queue)</option>
+            </select>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => void runSolver(algorithm)}
+            disabled={isRunning}
+            className="border-2 border-brass-300/70 bg-gradient-to-b from-brass-400 to-brass-700 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-espresso-950 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isRunning ? 'Running...' : 'Run solver'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -94,6 +139,44 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
         </div>
       )}
 
+      {/* Algorithm Comparison Table (live from GET /cases/{id}/compare) */}
+      {comparison && (
+        <section
+          aria-label="Algorithm comparison table"
+          className="border-2 border-wood-500 bg-espresso-800 p-5 shadow-dossier"
+        >
+          <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-brass-300">
+            DFS vs. BFS Comparison
+          </h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse font-mono text-xs">
+              <thead>
+                <tr className="border-b border-wood-600 text-left uppercase tracking-wider text-parchment-300">
+                  <th className="py-2 pr-4">Algorithm</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4">Solutions</th>
+                  <th className="py-2 pr-4 text-right">States Explored</th>
+                  <th className="py-2 text-right">Avg Runtime (ms)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.rows.map((row) => (
+                  <tr key={row.algorithm} className="border-b border-wood-700/60 text-parchment-100">
+                    <td className="py-2 pr-4 font-bold text-brass-300">{row.algorithm}</td>
+                    <td className="py-2 pr-4 uppercase">{row.status}</td>
+                    <td className="py-2 pr-4">
+                      {row.solutions.length > 0 ? candidateNames(row.solutions) : 'none'}
+                    </td>
+                    <td className="py-2 pr-4 text-right">{row.states_explored}</td>
+                    <td className="py-2 text-right">{row.runtime_ms.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Side-by-side Solver + ML Ranking panels */}
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Left: Logic Solver panel */}
@@ -101,9 +184,9 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
           aria-label="Solver result"
           className="space-y-4 border-2 border-wood-500 bg-espresso-800/60 p-5 shadow-dossier"
         >
-          <div className="border-b border-wood-600 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-wood-600 pb-2">
             <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-brass-300">
-              Logic Solver (DFS + Backtracking)
+              Logic Solver ({algorithm === 'dfs' ? 'DFS + Backtracking' : 'BFS + Queue'})
             </h2>
           </div>
 
@@ -172,12 +255,13 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
             </>
           ) : (
             <div className="border-2 border-dashed border-wood-500 bg-espresso-900/60 p-6 text-center font-mono text-xs uppercase tracking-wider text-parchment-300">
-              Press &ldquo;Run solver&rdquo; to reveal the solver&apos;s reasoning.
+              Press &ldquo;Run solver&rdquo; to reveal the solver&apos;s reasoning and comparison
+              table.
             </div>
           )}
         </section>
 
-        {/* Right: ML Ranking panel */}
+        {/* Right: Live ML Ranking panel */}
         <section
           aria-label="ML ranking"
           className="space-y-4 border-2 border-wood-500 bg-espresso-800/60 p-5 shadow-dossier"
@@ -191,19 +275,24 @@ export function SolverTab({ caseId, suspects }: SolverTabProps) {
             </span>
           </div>
 
-          {mlRanking.status === 'model not trained' ? (
+          {mlError ? (
+            <div className="border border-crimson-500 bg-crimson-900/40 p-3 font-mono text-xs text-parchment-100">
+              [ERROR] {mlError}
+            </div>
+          ) : !mlRanking ? (
+            <p className="font-mono text-xs text-parchment-300">Loading ML ranking...</p>
+          ) : mlRanking.status === 'model not trained' ? (
             <div className="border-2 border-dashed border-wood-500 bg-espresso-900/60 p-6 text-center font-mono text-xs text-parchment-300">
-              Status: <strong className="text-brass-300">model not trained</strong>
+              Status: <strong className="text-brass-300">model not trained</strong> — run{' '}
+              <code>python ml/train.py</code> to generate the model file.
             </div>
           ) : (
             <>
               <p className="font-mono text-[11px] text-parchment-300/80">
-                Sample preview from <code>ml.rank.rank()</code> (pending{' '}
-                <code>GET /cases/{caseId}/ranking</code>). Each score is a{' '}
-                <strong>model estimate, not proof</strong>.
+                Live estimate from <code>GET /cases/{caseId}/ranking</code> using public features
+                only. Each score is a <strong>model estimate, not proof</strong>.
               </p>
 
-              {/* Visible disagreement callout when solver rejects ML's #1 suspect */}
               {result && topMl && mlTopRejectedBySolver && (
                 <div
                   role="alert"

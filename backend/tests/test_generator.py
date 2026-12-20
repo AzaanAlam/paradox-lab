@@ -40,7 +40,8 @@ def test_generate_20_easy_theft_cases():
         assert len(event_ids) == len(set(event_ids))
 
         # The culprit is stored only in solution.culprit_id and is a real suspect.
-        assert set(case["solution"].keys()) == {"culprit_id"}
+        assert {"culprit_id"}.issubset(case["solution"].keys())
+        assert set(case["solution"].keys()).issubset({"culprit_id", "explanation"})
         assert case["solution"]["culprit_id"] in suspect_ids
 
         # Every clue links exactly one suspect (the fixture shape).

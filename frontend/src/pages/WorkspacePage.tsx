@@ -188,7 +188,7 @@ export function WorkspacePage({
             <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
           )}
           {activeTab === 'board' && <EvidenceBoardTab caseData={caseData} />}
-          {activeTab === 'charts' && <ChartsTab />}
+          {activeTab === 'charts' && <ChartsTab caseId={caseData.case_id} />}
         </section>
       </main>
     </div>

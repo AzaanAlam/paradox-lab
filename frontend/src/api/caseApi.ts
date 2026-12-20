@@ -1,4 +1,11 @@
-import type { AccusationResult, CaseData, CaseSummary, SolverResult } from '../types/case';
+import type {
+  AccusationResult,
+  CaseData,
+  CaseSummary,
+  MlRankingResult,
+  SolverCompareResult,
+  SolverResult,
+} from '../types/case';
 
 // The backend URL lives in one place: VITE_API_URL (default http://localhost:8000),
 // which the Vite dev server uses as the proxy target in vite.config.ts.
@@ -58,12 +65,35 @@ export async function createNewCase(
 }
 
 /**
- * Loads the full (unsanitized) solver trace for a case.
- * Maps to GET http://localhost:8000/cases/{caseId}/solver-trace-full through the proxy.
+ * Loads the full (unsanitized) solver trace for a case using DFS or BFS.
+ * Maps to GET http://localhost:8000/cases/{caseId}/solver-trace-full?algorithm={algorithm}.
  */
-export async function getSolverTrace(caseId: string): Promise<SolverResult> {
+export async function getSolverTrace(
+  caseId: string,
+  algorithm: 'dfs' | 'bfs' = 'dfs',
+): Promise<SolverResult> {
   return requestJson<SolverResult>(
-    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/solver-trace-full`,
+    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/solver-trace-full?algorithm=${encodeURIComponent(algorithm)}`,
+  );
+}
+
+/**
+ * Compares DFS (Stack) and BFS (Queue) on the active case.
+ * Maps to GET http://localhost:8000/cases/{caseId}/compare.
+ */
+export async function compareSolvers(caseId: string): Promise<SolverCompareResult> {
+  return requestJson<SolverCompareResult>(
+    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/compare`,
+  );
+}
+
+/**
+ * Fetches live ML suspect ranking computed from public case fields only.
+ * Maps to GET http://localhost:8000/cases/{caseId}/ranking.
+ */
+export async function fetchRanking(caseId: string): Promise<MlRankingResult> {
+  return requestJson<MlRankingResult>(
+    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/ranking`,
   );
 }
 

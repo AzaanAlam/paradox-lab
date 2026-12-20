@@ -70,4 +70,20 @@ export interface SolverResult {
   states_explored: number;
   trace: SolverTraceStep[];
   runtime_ms?: number;
+  algorithm?: 'dfs' | 'bfs';
+}
+
+export interface SolverCompareRow {
+  algorithm: string;
+  status: SolverStatus;
+  solutions: string[];
+  states_explored: number;
+  runtime_ms: number;
+}
+
+export interface SolverCompareResult {
+  rows: SolverCompareRow[];
+  table: string;
+  dfs_result: SolverResult;
+  bfs_result: SolverResult;
 }

@@ -24,7 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ml.dataset import build_dataset_rows, generate_cases_batch  # noqa: E402
+from ml.dataset import build_dataset_rows, generate_all_templates_batch  # noqa: E402
 from ml.features import FEATURE_COLUMNS  # noqa: E402
 
 RANDOM_SEED = 42
@@ -130,8 +130,8 @@ def train_and_evaluate(
 
 
 def main() -> None:
-    """Train on 60 generated theft cases (20 per difficulty) and print metrics."""
-    cases = generate_cases_batch(count_per_difficulty=20, template="theft", start_seed=1)
+    """Train across theft, missing_person, and murder (90 cases) and print metrics."""
+    cases = generate_all_templates_batch(count_per_difficulty=10, start_seed=1)
     metrics = train_and_evaluate(cases, model_path=DEFAULT_MODEL_PATH, seed=RANDOM_SEED)
 
     print(

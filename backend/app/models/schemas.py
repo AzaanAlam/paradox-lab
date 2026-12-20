@@ -156,6 +156,40 @@ class FullSolverResult(BaseModel):
     states_explored: int
     trace: list[dict]
     runtime_ms: float | None = None
+    algorithm: str | None = None
+
+
+class SolverCompareRow(BaseModel):
+    """One row in the DFS vs BFS comparison table."""
+
+    algorithm: str
+    status: str
+    solutions: list[str]
+    states_explored: int
+    runtime_ms: float
+
+
+class SolverCompareResult(BaseModel):
+    """Full output of solver.compare_dfs_bfs() for the AI Lab."""
+
+    rows: list[SolverCompareRow]
+    table: str
+    dfs_result: dict
+    bfs_result: dict
+
+
+class MlRankingEntry(BaseModel):
+    """One suspect's estimated score from the ML ranker (not logical proof)."""
+
+    suspect_id: str
+    score: float
+
+
+class MlRankingResult(BaseModel):
+    """Response shape for GET /cases/{case_id}/ranking."""
+
+    status: str
+    rankings: list[MlRankingEntry]
 
 
 def to_public_case(case: Case) -> PublicCase:

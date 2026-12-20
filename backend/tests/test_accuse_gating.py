@@ -71,7 +71,7 @@ def test_accuse_returns_full_report():
     assert report["culprit_name"] == culprit_name
     assert report["accused_id"] == culprit
     assert isinstance(report["key_clues"], list) and len(report["key_clues"]) > 0
-    assert report["explanation"] is None
+    assert isinstance(report["explanation"], str) and len(report["explanation"]) > 0
     assert report["solver_status"] == "unique"
 
 
