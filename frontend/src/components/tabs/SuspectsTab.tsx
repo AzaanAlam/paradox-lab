@@ -86,13 +86,7 @@ export function SuspectsTab({
           const linkedClues = clues.filter((clue) =>
             clue.linked_suspect_ids.includes(suspect.suspect_id),
           );
-          const portrait = portraitMap.get(suspect.suspect_id) ?? {
-            src: '/suspects/male-1.jpg',
-            filter: 'none',
-            accentHex: '#6b4028',
-            delaySec: 0,
-            flipX: false,
-          };
+          const portrait = portraitMap.get(suspect.suspect_id);
 
           return (
             <article
@@ -107,11 +101,13 @@ export function SuspectsTab({
 
               <div>
                 <div className="flex items-center gap-4">
-                  <SuspectPortrait
-                    portrait={portrait}
-                    alt={`${suspect.name} suspect portrait`}
-                    className="h-20 w-20"
-                  />
+                  {portrait && (
+                    <SuspectPortrait
+                      portrait={portrait}
+                      alt={`${suspect.name} suspect portrait`}
+                      className="h-20 w-20"
+                    />
+                  )}
 
                   <div className="min-w-0">
                     <span className="inline-block border border-wood-500 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">

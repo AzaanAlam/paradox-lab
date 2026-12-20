@@ -174,24 +174,27 @@
   animation: roomDimPulse 5.5s ease-in-out infinite;
 }
 
-/* Subtle retro pixel-art suspect portrait idle breathing + lamp shimmer */
+/* Stepped indie pixel-art idle breathing (subtle 1-2px bob like RPG dialogue sprites) */
 @keyframes suspectIdle {
   0%,
   100% {
-    transform: translateY(0px) scaleX(var(--portrait-flip, 1)) scale(1.06);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(-2.5px) scaleX(var(--portrait-flip, 1)) scale(1.09);
+    transform: translateY(-1.5px);
   }
 }
 
-@keyframes suspectScanGlow {
+/* Periodic pixel blink on the character's eyelid layer */
+@keyframes suspectBlink {
   0%,
+  92%,
   100% {
-    opacity: 0.14;
+    opacity: 0;
   }
-  50% {
-    opacity: 0.28;
+  94%,
+  97% {
+    opacity: 1;
   }
 }
 
@@ -202,31 +205,16 @@
   background-color: #140d0a;
 }
 
-/* Subtle retro CRT scanlines + warm vignette so portraits feel like an indie game */
-.suspect-portrait-frame::after {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 2px,
-      rgba(0, 0, 0, 0.28) 2px,
-      rgba(0, 0, 0, 0.28) 3px
-    ),
-    radial-gradient(circle at 35% 30%, rgba(255, 240, 210, 0.12) 0%, rgba(0, 0, 0, 0.4) 100%);
-  animation: suspectScanGlow 4.6s steps(4) infinite;
-}
-
-.suspect-portrait-img {
+.suspect-portrait-svg {
+  shape-rendering: crispEdges;
   image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  animation: suspectIdle 3.8s steps(6) infinite;
-  transition: transform 180ms steps(3), filter 180ms ease;
+  animation: suspectIdle 3.2s steps(4) infinite;
 }
 
-.group:hover .suspect-portrait-img {
-  animation-duration: 1.9s;
+.group:hover .suspect-portrait-svg {
+  animation-duration: 1.5s;
+}
+
+.suspect-blink-lids {
+  animation: suspectBlink 4.8s steps(1) infinite;
 }
