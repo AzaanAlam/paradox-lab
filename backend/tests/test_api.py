@@ -97,3 +97,11 @@ def test_solver_endpoints_do_not_leak_solution():
         # The trace never reveals the culprit via an "accept" step.
         for step in body["trace"]:
             assert step.get("action") != "accept"
+
+
+def test_cors_allows_vite_dev_server_origins():
+    # The Vite dev server (localhost:5173 / 127.0.0.1:5173) must be allowed.
+    for origin in ["http://localhost:5173", "http://127.0.0.1:5173"]:
+        response = client.get("/health", headers={"Origin": origin})
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin
