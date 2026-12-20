@@ -66,17 +66,3 @@ export async function accuseSuspect(caseId: string, suspectId: string): Promise<
     },
   );
 }
-
-/**
- * Accuses a suspect and returns whether it was correct, plus the culprit.
- * Maps to POST http://localhost:8000/cases/{caseId}/accuse through the proxy.
- */
-export async function accuseSuspect(caseId: string, suspectId: string): Promise<AccusationResult> {
-  return requestJson<AccusationResult>(
-    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/accuse`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ suspect_id: suspectId }),
-    },
-  );
-}
