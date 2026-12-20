@@ -173,7 +173,7 @@ export function FountainPenAndStampProp() {
   );
 }
 
-export function DeskCardIcon({ kind }: { kind: 'theft' | 'sabotage' | 'cybercrime' }) {
+export function DeskCardIcon({ kind }: { kind: 'theft' | 'missing_person' | 'murder' }) {
   if (kind === 'theft') {
     return (
       <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
@@ -185,28 +185,28 @@ export function DeskCardIcon({ kind }: { kind: 'theft' | 'sabotage' | 'cybercrim
       </svg>
     );
   }
-  if (kind === 'sabotage') {
+  if (kind === 'missing_person') {
     return (
       <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
-        <circle cx="20" cy="20" r="10" fill="#c97a1e" stroke="#261811" strokeWidth="2.2" />
-        <circle cx="20" cy="20" r="4" fill="#f2e4c9" stroke="#261811" strokeWidth="1.8" />
-        <rect x="17" y="5" width="6" height="5" fill="#261811" />
-        <rect x="17" y="30" width="6" height="5" fill="#261811" />
-        <rect x="5" y="17" width="5" height="6" fill="#261811" />
-        <rect x="30" y="17" width="5" height="6" fill="#261811" />
-        <path d="M23 17 L35 7 L38 10 L26 20 Z" fill="#dfd0b0" stroke="#261811" strokeWidth="1.8" />
+        <rect x="10" y="5" width="24" height="30" fill="#f5e9cf" stroke="#261811" strokeWidth="2.2" />
+        <rect x="19" y="3" width="6" height="4" fill="#b83a2d" stroke="#261811" strokeWidth="1.5" />
+        <circle cx="22" cy="15" r="4" fill="#634636" />
+        <path d="M14 27 C15 21 29 21 30 27" fill="#634636" />
+        <rect x="14" y="30" width="16" height="2" fill="#7f2319" />
+        <text x="27" y="18" fill="#b83a2d" fontSize="11" fontWeight="bold" fontFamily="monospace">
+          ?
+        </text>
       </svg>
     );
   }
   return (
     <svg viewBox="0 0 44 40" className="mx-auto h-11 w-12" shapeRendering="crispEdges">
-      <rect x="7" y="6" width="30" height="20" rx="2" fill="#4a2c1d" stroke="#261811" strokeWidth="2.2" />
-      <rect x="11" y="10" width="22" height="12" fill="#261811" />
-      <text x="13" y="19" fill="#f2e4c9" fontSize="8" fontWeight="bold" fontFamily="monospace">
-        &gt;_
-      </text>
-      <rect x="17" y="26" width="10" height="4" fill="#785235" stroke="#261811" strokeWidth="1.5" />
-      <rect x="11" y="30" width="22" height="4" fill="#5c3422" stroke="#261811" strokeWidth="1.8" />
+      <path d="M10 30 L28 12 L33 17 L15 35 Z" fill="#dfd0b0" stroke="#261811" strokeWidth="2.2" />
+      <path d="M27 11 L35 5 L39 9 L33 17 Z" fill="#7f2319" stroke="#261811" strokeWidth="2" />
+      <rect x="24" y="16" width="8" height="3" transform="rotate(-45 28 17.5)" fill="#c98c2b" stroke="#261811" strokeWidth="1.5" />
+      <circle cx="11" cy="34" r="2.2" fill="#b83a2d" />
+      <circle cx="17" cy="36" r="1.5" fill="#b83a2d" />
+      <circle cx="34" cy="24" r="2" fill="#b83a2d" />
     </svg>
   );
 }

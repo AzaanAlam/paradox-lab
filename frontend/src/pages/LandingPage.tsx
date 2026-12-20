@@ -10,14 +10,14 @@ interface LandingPageProps {
   error: string | null;
 }
 
-type TemplateChoice = 'theft' | 'sabotage' | 'cybercrime';
+type TemplateChoice = 'theft' | 'missing_person' | 'murder';
 type DifficultyChoice = 'easy' | 'medium' | 'hard';
 type ModalKind = 'archive' | 'ai-lab' | null;
 
 const TEMPLATE_OPTIONS: Array<{ id: TemplateChoice; label: string; available: boolean }> = [
   { id: 'theft', label: 'Theft', available: true },
-  { id: 'sabotage', label: 'Sabotage', available: false },
-  { id: 'cybercrime', label: 'Cybercrime', available: false },
+  { id: 'missing_person', label: 'Missing Person', available: true },
+  { id: 'murder', label: 'Murder', available: true },
 ];
 
 const DIFFICULTY_OPTIONS: Array<{ id: DifficultyChoice; label: string; available: boolean }> = [
