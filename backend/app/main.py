@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.schemas import (
     AccusationRequest,
@@ -38,16 +37,6 @@ if str(REPO_ROOT) not in sys.path:
 from solver.solver import solve  # noqa: E402
 
 app = FastAPI(title="Paradox Lab API")
-
-# The Vite dev server runs on :5173, a different origin from this API. Browsers
-# block cross-origin responses unless the server echoes these CORS headers, so
-# we allow the two localhost spellings the dev server can be reached on.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
-)
 
 
 def _load_case(case_id: str) -> Case:
