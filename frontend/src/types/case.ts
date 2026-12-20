@@ -1,3 +1,5 @@
+export type GameMode = 'murder' | 'theft' | 'missing_person';
+
 export interface Suspect {
   suspect_id: string;
   name: string;

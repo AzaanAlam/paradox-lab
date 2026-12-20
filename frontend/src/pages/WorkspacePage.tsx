@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { redoWhatIf, runWhatIf, undoWhatIf } from '../api/caseApi';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
+import { MODE_LABELS } from '../components/IntroVideoPlayer';
 import { CaseFileTab } from '../components/tabs/CaseFileTab';
 import { ChartsTab } from '../components/tabs/ChartsTab';
 import { CluesTab } from '../components/tabs/CluesTab';
@@ -8,13 +9,21 @@ import { EvidenceBoardTab } from '../components/tabs/EvidenceBoardTab';
 import { SolverTab } from '../components/tabs/SolverTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
-import type { AccusationResult, CaseData, HistoryResponse, WhatIfResponse } from '../types/case';
+import type {
+  AccusationResult,
+  CaseData,
+  GameMode,
+  HistoryResponse,
+  WhatIfResponse,
+} from '../types/case';
 
 type WorkspaceTabId = 'case' | 'suspects' | 'clues' | 'timeline' | 'board' | 'solver' | 'charts';
 
 interface WorkspacePageProps {
   caseData: CaseData;
+  mode?: GameMode | null;
   onBackHome: () => void;
+  onReplayIntro?: () => void;
   onReloadCase: () => void;
   isReloading: boolean;
   error: string | null;
@@ -90,7 +99,9 @@ function RailIcon({ id }: { id: WorkspaceTabId }) {
 
 export function WorkspacePage({
   caseData,
+  mode,
   onBackHome,
+  onReplayIntro,
   onReloadCase,
   isReloading,
   error,
@@ -215,23 +226,44 @@ export function WorkspacePage({
             </button>
             <MagnifyingGlassBadge />
             <div>
-              <h1 className="font-pixel text-lg font-bold leading-tight text-parchment-100 sm:text-xl">
-                {caseData.title}
-              </h1>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-brass-300">
-                FILE // {caseData.case_id} · Keys [1–7]
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-pixel text-lg font-bold leading-tight text-parchment-100 sm:text-xl">
+                  {caseData.title}
+                </h1>
+                <span className="border border-brass-500/60 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">
+                  FILE // {caseData.case_id} · Keys [1–7]
+                </span>
+                {mode && (
+                  <span className="border border-crimson-500/70 bg-crimson-900/50 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-parchment-100">
+                    {MODE_LABELS[mode]}
+                  </span>
+                )}
+              </div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-parchment-300">
+                Active Investigation Board
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onReloadCase}
-            disabled={isReloading}
-            className="border-2 border-espresso-950 bg-wood-400 px-3 py-1 font-pixel text-xs font-bold uppercase text-parchment-100 shadow-brassBtn hover:brightness-110 disabled:opacity-50"
-          >
-            {isReloading ? 'Syncing...' : 'Reload'}
-          </button>
+          <div className="flex items-center gap-2.5">
+            {onReplayIntro && (
+              <button
+                type="button"
+                onClick={onReplayIntro}
+                className="border-2 border-espresso-950 bg-wood-500 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px"
+              >
+                Replay Intro
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onReloadCase}
+              disabled={isReloading}
+              className="border-2 border-espresso-950 bg-wood-400 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px disabled:opacity-50"
+            >
+              {isReloading ? 'Syncing...' : 'Reload'}
+            </button>
+          </div>
         </div>
       </header>
 
