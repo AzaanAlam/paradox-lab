@@ -29,6 +29,11 @@ export interface CaseData {
 export interface AccusationResult {
   correct: boolean;
   culprit_id: string;
+  culprit_name?: string;
+  accused_id?: string;
+  key_clues?: Clue[];
+  explanation?: string | null;
+  solver_status?: SolverStatus;
 }
 
 export type SolverStatus = 'unique' | 'ambiguous' | 'unsolvable';
