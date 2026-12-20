@@ -5,9 +5,9 @@ Routes:
 - POST /cases                       -> create a generated case
 - GET /cases                        -> archive list (id, title, template, difficulty)
 - GET /cases/{case_id}              -> the public case (no solution data)
-- POST /cases/{case_id}/accuse      -> reveal whether an accusation is correct
+- POST /cases/{case_id}/accuse      -> full report, reveals the culprit
 - POST /cases/{case_id}/test-theory -> solver trace for a theory (no leak)
-- GET /cases/{case_id}/solver-trace -> solver trace (no leak)
+- GET /cases/{case_id}/solver-trace -> solver trace, gated on accusation
 - GET /cases/{case_id}/solver-trace-full -> full solver result (AI Lab, reveals answer)
 """
 
@@ -20,12 +20,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.schemas import (
+    AccusationReport,
     AccusationRequest,
-    AccusationResult,
     Case,
     CaseSummary,
     CreateCaseRequest,
     FullSolverResult,
+    GatedSolverTrace,
     PublicCase,
     SolverTraceResult,
     TheoryRequest,
@@ -61,8 +62,9 @@ app.add_middleware(
 
 # ---------------------------------------------------------------------------
 # In-memory case store: case_id -> {"case": Case, "template": str,
-# "difficulty": str}. The full case (with solution) lives here; public routes
-# strip the solution before responding.
+# "difficulty": str, "accused": bool}. The full case (with solution) lives
+# here; public routes strip the solution before responding. The "accused" flag
+# gates whether the solver trace may reveal the answer.
 # ---------------------------------------------------------------------------
 CASES: dict[str, dict] = {}
 
@@ -80,6 +82,7 @@ def _load_fixture_case() -> None:
         "case": Case(**data),
         "template": "theft",
         "difficulty": "easy",
+        "accused": False,
     }
 
 
@@ -102,6 +105,14 @@ def _get_case(case_id: str) -> Case:
     if entry is None:
         raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
     return entry["case"]
+
+
+def _get_entry(case_id: str) -> dict:
+    """Return the full store entry (case + metadata + accused flag), or 404."""
+    entry = CASES.get(case_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found")
+    return entry
 
 
 @app.get("/health")
@@ -127,6 +138,7 @@ def create_case(body: CreateCaseRequest) -> PublicCase:
         "case": case,
         "template": body.template,
         "difficulty": body.difficulty,
+        "accused": False,
     }
     return to_public_case(case)
 
@@ -151,15 +163,35 @@ def get_case(case_id: str) -> PublicCase:
     return to_public_case(_get_case(case_id))
 
 
-@app.post("/cases/{case_id}/accuse", response_model=AccusationResult)
-def accuse(case_id: str, body: AccusationRequest) -> AccusationResult:
-    """Accept an accusation and reveal whether it matches the hidden culprit.
+@app.post("/cases/{case_id}/accuse", response_model=AccusationReport)
+def accuse(case_id: str, body: AccusationRequest) -> AccusationReport:
+    """Accept an accusation and return a full report.
 
-    The culprit is only exposed in this response, after an accusation is made.
+    This is the point at which the culprit is revealed: the response includes
+    the culprit, the key clues against them, and the solver's status. The
+    case's "accused" flag is set so the solver trace can also be revealed.
     """
-    case = _get_case(case_id)
-    correct = body.suspect_id == case.solution.culprit_id
-    return AccusationResult(correct=correct, culprit_id=case.solution.culprit_id)
+    entry = _get_entry(case_id)
+    case = entry["case"]
+
+    culprit_id = case.solution.culprit_id
+    culprit = next(s for s in case.suspects if s.suspect_id == culprit_id)
+
+    # Key clues are the ones that directly point at the culprit.
+    key_clues = [c for c in case.clues if culprit_id in c.linked_suspect_ids]
+
+    correct = body.suspect_id == culprit_id
+    entry["accused"] = True
+
+    return AccusationReport(
+        correct=correct,
+        culprit_id=culprit_id,
+        culprit_name=culprit.name,
+        accused_id=body.suspect_id,
+        key_clues=key_clues,
+        explanation=case.solution.explanation,
+        solver_status=solve(case.model_dump())["status"],
+    )
 
 
 def _sanitize_trace(result: dict) -> dict:
@@ -171,6 +203,21 @@ def _sanitize_trace(result: dict) -> dict:
     """
     safe_trace = [step for step in result["trace"] if step.get("action") != "accept"]
     return {"status": result["status"], "trace": safe_trace}
+
+
+def _sanitize_trace_gated(result: dict) -> list[dict]:
+    """Remove the accept step's candidate (so the culprit is never named).
+
+    Every other step (consider/reject/backtrack) is kept intact. The
+    candidate_solutions list is handled separately by the caller (omitted
+    before an accusation).
+    """
+    safe_trace = []
+    for step in result["trace"]:
+        if step.get("action") == "accept":
+            step = {key: value for key, value in step.items() if key != "candidate"}
+        safe_trace.append(step)
+    return safe_trace
 
 
 @app.post("/cases/{case_id}/test-theory", response_model=SolverTraceResult)
@@ -190,12 +237,34 @@ def test_theory(case_id: str, body: TheoryRequest) -> SolverTraceResult:
     return SolverTraceResult(**_sanitize_trace(result))
 
 
-@app.get("/cases/{case_id}/solver-trace", response_model=SolverTraceResult)
-def solver_trace(case_id: str) -> SolverTraceResult:
-    """Return the sanitized solver trace for a case (no answer leak)."""
-    case = _get_case(case_id)
+@app.get("/cases/{case_id}/solver-trace", response_model=GatedSolverTrace)
+def solver_trace(case_id: str) -> GatedSolverTrace:
+    """Return the solver trace, gated on whether the case has been accused.
+
+    Before an accusation the culprit is never revealed: the accept step's
+    candidate and candidate_solutions are removed. After an accusation the full
+    trace (and candidate_solutions) is returned.
+    """
+    entry = _get_entry(case_id)
+    case = entry["case"]
     result = solve(case.model_dump())
-    return SolverTraceResult(**_sanitize_trace(result))
+
+    if entry["accused"]:
+        return GatedSolverTrace(
+            status=result["status"],
+            states_explored=result["states_explored"],
+            trace=result["trace"],
+            revealed=True,
+            candidate_solutions=result["candidate_solutions"],
+        )
+
+    return GatedSolverTrace(
+        status=result["status"],
+        states_explored=result["states_explored"],
+        trace=_sanitize_trace_gated(result),
+        revealed=False,
+        candidate_solutions=None,
+    )
 
 
 @app.get("/cases/{case_id}/solver-trace-full", response_model=FullSolverResult)

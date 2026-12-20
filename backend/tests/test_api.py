@@ -63,8 +63,10 @@ def test_solver_trace_returns_200_with_status_and_trace():
 
     body = response.json()
     assert body["status"] == "unique"
+    assert isinstance(body["states_explored"], int)
     assert isinstance(body["trace"], list)
     assert len(body["trace"]) > 0
+    assert isinstance(body["revealed"], bool)
 
 
 def test_test_theory_returns_200():
@@ -81,22 +83,16 @@ def test_test_theory_unknown_suspect_returns_404():
     assert response.status_code == 404
 
 
-def test_solver_endpoints_do_not_leak_solution():
-    # Both solver endpoints must never expose the culprit ID or the answer.
-    for response in [
-        client.get("/cases/case_001/solver-trace"),
-        client.post("/cases/case_001/test-theory", json={"suspect_id": "s2"}),
-    ]:
-        body = response.json()
+def test_theory_does_not_leak_solution():
+    # test-theory is always sanitized: it never exposes the culprit or the answer.
+    body = client.post("/cases/case_001/test-theory", json={"suspect_id": "s2"}).json()
 
-        # The answer is never included as a field.
-        assert "solution" not in body
-        assert "culprit_id" not in body
-        assert "candidate_solutions" not in body
+    assert "solution" not in body
+    assert "culprit_id" not in body
+    assert "candidate_solutions" not in body
 
-        # The trace never reveals the culprit via an "accept" step.
-        for step in body["trace"]:
-            assert step.get("action") != "accept"
+    for step in body["trace"]:
+        assert step.get("action") != "accept"
 
 
 def test_solver_trace_full_returns_answer_and_full_trace():

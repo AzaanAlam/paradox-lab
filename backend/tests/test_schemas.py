@@ -45,9 +45,10 @@ def test_nested_model_fields_match_fixture():
     assert set(Case.model_fields["timeline"].annotation.__args__[0].model_fields.keys()) == set(
         fixture["timeline"][0].keys()
     )
-    assert set(Case.model_fields["solution"].annotation.model_fields.keys()) == set(
-        fixture["solution"].keys()
-    )
+    # `explanation` is an optional extension, so the fixture's solution keys are
+    # a subset of the Solution model's fields.
+    solution_fields = Case.model_fields["solution"].annotation.model_fields.keys()
+    assert set(fixture["solution"].keys()).issubset(solution_fields)
 
 
 def test_fixture_parses_into_case():
@@ -107,13 +108,24 @@ def test_get_case_unknown_id_returns_404():
 def test_accuse_correct_suspect():
     response = client.post("/cases/case_001/accuse", json={"suspect_id": "s2"})
     assert response.status_code == 200
-    assert response.json() == {"correct": True, "culprit_id": "s2"}
+
+    data = response.json()
+    assert data["correct"] is True
+    assert data["culprit_id"] == "s2"
+    assert data["culprit_name"] == "Bob"
+    assert data["accused_id"] == "s2"
+    assert data["solver_status"] == "unique"
+    assert len(data["key_clues"]) > 0
 
 
 def test_accuse_wrong_suspect():
     response = client.post("/cases/case_001/accuse", json={"suspect_id": "s1"})
     assert response.status_code == 200
-    assert response.json() == {"correct": False, "culprit_id": "s2"}
+
+    data = response.json()
+    assert data["correct"] is False
+    assert data["culprit_id"] == "s2"
+    assert data["accused_id"] == "s1"
 
 
 def test_accuse_unknown_case_returns_404():

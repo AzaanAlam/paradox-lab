@@ -38,6 +38,7 @@ class Solution(BaseModel):
     """The actual answer to the case (must never be exposed publicly)."""
 
     culprit_id: str
+    explanation: str | None = None
 
 
 class Case(BaseModel):
@@ -94,6 +95,22 @@ class AccusationResult(BaseModel):
     culprit_id: str
 
 
+class AccusationReport(BaseModel):
+    """Full report returned after the player accuses a suspect.
+
+    Includes the key clues that point at the culprit, the (optional)
+    explanation, and the solver's status for the case.
+    """
+
+    correct: bool
+    culprit_id: str
+    culprit_name: str
+    accused_id: str
+    key_clues: list[Clue]
+    explanation: str | None = None
+    solver_status: str
+
+
 class TheoryRequest(BaseModel):
     """Body for testing a theory: which suspect the player wants to reason about."""
 
@@ -109,6 +126,21 @@ class SolverTraceResult(BaseModel):
 
     status: str
     trace: list[dict]
+
+
+class GatedSolverTrace(BaseModel):
+    """The solver-trace response, gated on whether the case has been accused.
+
+    Before an accusation (`revealed` false) the accept step's candidate and the
+    candidate_solutions are removed so the culprit is never revealed. After an
+    accusation the full trace (and candidate_solutions) are returned.
+    """
+
+    status: str
+    states_explored: int
+    trace: list[dict]
+    revealed: bool
+    candidate_solutions: list[str] | None = None
 
 
 class FullSolverResult(BaseModel):
