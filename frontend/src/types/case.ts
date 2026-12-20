@@ -38,6 +38,8 @@ export interface SolverTraceStep {
   action: string;
   candidate: string;
   reason?: string;
+  clue_id?: string;
+  rule?: string;
 }
 
 export interface SolverResult {
@@ -45,4 +47,5 @@ export interface SolverResult {
   candidate_solutions: string[];
   states_explored: number;
   trace: SolverTraceStep[];
+  runtime_ms?: number;
 }

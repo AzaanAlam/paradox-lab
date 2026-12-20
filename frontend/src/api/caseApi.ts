@@ -43,10 +43,14 @@ export async function createNewCase(): Promise<CaseData> {
   return fetchCase('case_001');
 }
 
-export async function solveCase(caseId: string): Promise<SolverResult> {
-  return requestJson<SolverResult>(`${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/solve`, {
-    method: 'POST',
-  });
+/**
+ * Loads the full (unsanitized) solver trace for a case.
+ * Maps to GET http://localhost:8000/cases/{caseId}/solver-trace-full through the proxy.
+ */
+export async function getSolverTrace(caseId: string): Promise<SolverResult> {
+  return requestJson<SolverResult>(
+    `${PROXY_BASE}/cases/${encodeURIComponent(caseId)}/solver-trace-full`,
+  );
 }
 
 /**

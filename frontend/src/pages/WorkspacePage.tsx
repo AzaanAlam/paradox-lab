@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
 import { CluesTab } from '../components/tabs/CluesTab';
+import { SolverTab } from '../components/tabs/SolverTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
 import type { AccusationResult, CaseData } from '../types/case';
 
-type WorkspaceTabId = 'suspects' | 'clues' | 'timeline';
+type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver';
 
 interface WorkspacePageProps {
   caseData: CaseData;
@@ -40,16 +41,18 @@ export function WorkspacePage({
       if (event.key === '1') setActiveTab('suspects');
       if (event.key === '2') setActiveTab('clues');
       if (event.key === '3') setActiveTab('timeline');
+      if (event.key === '4') setActiveTab('solver');
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const tabs: { id: WorkspaceTabId; keyHint: string; label: string; count: number }[] = [
+  const tabs: { id: WorkspaceTabId; keyHint: string; label: string; count?: number }[] = [
     { id: 'suspects', keyHint: '1', label: 'Suspects', count: caseData.suspects.length },
     { id: 'clues', keyHint: '2', label: 'Clues', count: caseData.clues.length },
     { id: 'timeline', keyHint: '3', label: 'Timeline', count: caseData.timeline.length },
+    { id: 'solver', keyHint: '4', label: 'Solver' },
   ];
 
   return (
@@ -134,22 +137,24 @@ export function WorkspacePage({
                     {tab.keyHint}
                   </span>
                   <span>{tab.label}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] ${
-                      isSelected
-                        ? 'bg-espresso-950/20 font-black text-espresso-950'
-                        : 'bg-espresso-900 text-parchment-300'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] ${
+                        isSelected
+                          ? 'bg-espresso-950/20 font-black text-espresso-950'
+                          : 'bg-espresso-900 text-parchment-300'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
 
           <span className="hidden font-mono text-[11px] uppercase tracking-wider text-parchment-300/75 sm:inline">
-            Keys [1-3] Switch Tabs
+            Keys [1-4] Switch Tabs
           </span>
         </div>
 
@@ -172,6 +177,9 @@ export function WorkspacePage({
             />
           )}
           {activeTab === 'timeline' && <TimelineTab events={caseData.timeline} />}
+          {activeTab === 'solver' && (
+            <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
+          )}
         </section>
       </main>
     </div>
