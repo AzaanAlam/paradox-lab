@@ -11,16 +11,16 @@ type TemplateChoice = 'theft' | 'sabotage' | 'cybercrime';
 type DifficultyChoice = 'easy' | 'medium' | 'hard';
 type ModalKind = 'archive' | 'ai-lab' | null;
 
-const TEMPLATE_OPTIONS: Array<{ id: TemplateChoice; label: string }> = [
-  { id: 'theft', label: 'Theft' },
-  { id: 'sabotage', label: 'Sabotage' },
-  { id: 'cybercrime', label: 'Cybercrime' },
+const TEMPLATE_OPTIONS: Array<{ id: TemplateChoice; label: string; available: boolean }> = [
+  { id: 'theft', label: 'Theft', available: true },
+  { id: 'sabotage', label: 'Sabotage', available: false },
+  { id: 'cybercrime', label: 'Cybercrime', available: false },
 ];
 
-const DIFFICULTY_OPTIONS: Array<{ id: DifficultyChoice; label: string }> = [
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
+const DIFFICULTY_OPTIONS: Array<{ id: DifficultyChoice; label: string; available: boolean }> = [
+  { id: 'easy', label: 'Easy', available: true },
+  { id: 'medium', label: 'Medium', available: false },
+  { id: 'hard', label: 'Hard', available: false },
 ];
 
 export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
@@ -143,18 +143,29 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSelectedTemplate(item.id)}
+                disabled={!item.available}
+                onClick={() => {
+                  if (item.available) setSelectedTemplate(item.id);
+                }}
                 aria-pressed={active}
-                className={`flex flex-col items-center justify-center border-2 px-[0.6vw] py-[1.1vw] text-center transition-all ${
-                  active
-                    ? '-translate-y-0.5 border-[#9c681c] bg-[#fff8e8] shadow-[0_4px_0_#785235]'
-                    : 'border-[#9b7a56] bg-[#ead8b7]/80 hover:bg-[#f6ebd3]'
+                title={item.available ? item.label : `${item.label} template coming soon`}
+                className={`relative flex flex-col items-center justify-center border-2 px-[0.6vw] py-[1.1vw] text-center transition-all ${
+                  !item.available
+                    ? 'cursor-not-allowed border-[#9b7a56]/60 bg-[#dfd0b4]/55 opacity-70'
+                    : active
+                      ? '-translate-y-0.5 border-[#9c681c] bg-[#fff8e8] shadow-[0_4px_0_#785235]'
+                      : 'border-[#9b7a56] bg-[#ead8b7]/80 hover:bg-[#f6ebd3]'
                 }`}
               >
                 <DeskCardIcon kind={item.id} />
                 <span className="mt-[0.4vw] text-[clamp(11px,1.05vw,16px)] font-extrabold text-[#261811]">
                   {item.label}
                 </span>
+                {!item.available && (
+                  <span className="mt-[0.25vw] border border-[#7f2319]/60 bg-[#f6e7c8] px-[0.4vw] py-[0.06vw] font-typewriter text-[clamp(8px,0.62vw,10px)] font-bold uppercase tracking-wider text-[#7f2319]">
+                    Coming soon
+                  </span>
+                )}
               </button>
             );
           })}
@@ -168,8 +179,14 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
               <button
                 key={diff.id}
                 type="button"
-                onClick={() => setSelectedDifficulty(diff.id)}
-                className="inline-flex cursor-pointer items-center gap-[0.45vw] text-[clamp(11px,1.05vw,16px)] font-bold text-[#261811] focus:outline-none"
+                disabled={!diff.available}
+                onClick={() => {
+                  if (diff.available) setSelectedDifficulty(diff.id);
+                }}
+                title={diff.available ? diff.label : `${diff.label} difficulty coming soon`}
+                className={`inline-flex items-center gap-[0.45vw] text-[clamp(11px,1.05vw,16px)] font-bold text-[#261811] focus:outline-none ${
+                  diff.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-55'
+                }`}
               >
                 <span
                   className={`flex h-[1.2em] w-[1.2em] shrink-0 items-center justify-center rounded-full border-2 border-[#3d2316] ${
@@ -192,6 +209,11 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
                 </span>
                 <span className={active ? 'font-extrabold text-[#261811]' : 'font-semibold text-[#4a3224]'}>
                   {diff.label}
+                  {!diff.available && (
+                    <span className="ml-1 font-typewriter text-[0.7em] font-normal uppercase">
+                      (soon)
+                    </span>
+                  )}
                 </span>
               </button>
             );
@@ -245,9 +267,9 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
               <div className="mt-4 space-y-3 text-sm text-[#3d281c]">
                 <div className="flex items-center justify-between border-2 border-[#9b7a56] bg-[#ead8b7] p-3">
                   <div>
-                    <div className="font-bold text-[#261811]">Case #001 (Public Demo)</div>
+                    <div className="font-bold text-[#261811]">Case #001 — The Missing Diamond</div>
                     <div className="font-typewriter text-xs text-[#634636]">
-                      Source: example_case_public.json
+                      Live backend: GET /cases/case_001
                     </div>
                   </div>
                   <button
@@ -261,17 +283,34 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
                     Open
                   </button>
                 </div>
+                <p className="font-typewriter text-xs text-[#634636]">
+                  More generated cases will appear here once <code>POST /cases</code> is added to
+                  the backend.
+                </p>
               </div>
             ) : (
               <div className="mt-4 space-y-3 text-sm text-[#3d281c]">
                 <p>
-                  The <strong>AI Lab</strong> connects to Azaan&apos;s Python backend to display
-                  step-by-step <strong>DFS + Backtracking</strong> traces and ML suspect rankings.
+                  The <strong>AI Lab</strong> runs the Python solver to display step-by-step{' '}
+                  <strong>DFS + Backtracking</strong> traces alongside ML suspect estimates.
                 </p>
                 <p className="border border-[#9b7a56] bg-[#ead8b7] p-2.5 font-typewriter text-xs">
-                  Current mode: Static mock JSON (<code>example_case_public.json</code>). Set{' '}
-                  <code>VITE_API_BASE_URL</code> to enable live solving.
+                  Connected via Vite proxy (<code>VITE_API_URL</code>, default{' '}
+                  <code>http://localhost:8000</code>). Open Case #001 and switch to the{' '}
+                  <strong>Solver</strong> tab.
                 </p>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModal(null);
+                      onNewCase();
+                    }}
+                    className="wax-seal-cta rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
+                  >
+                    Open Case #001
+                  </button>
+                </div>
               </div>
             )}
           </div>
