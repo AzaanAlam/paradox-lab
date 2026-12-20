@@ -38,6 +38,16 @@ export interface AccusationResult {
   culprit_id: string;
 }
 
+export interface MlRankingEntry {
+  suspect_id: string;
+  score: number;
+}
+
+export interface MlRankingResult {
+  status: 'ok' | 'model not trained';
+  rankings: MlRankingEntry[];
+}
+
 export type SolverStatus = 'unique' | 'ambiguous' | 'unsolvable';
 
 export interface SolverTraceStep {
