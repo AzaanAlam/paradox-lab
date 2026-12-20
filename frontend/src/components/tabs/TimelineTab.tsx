@@ -4,6 +4,21 @@ interface TimelineTabProps {
   events: TimelineEvent[];
 }
 
+// Converts a 24-hour "HH:MM" string (e.g. "21:00") to 12-hour format ("9:00 PM")
+// for display, leaving non-matching strings unchanged.
+function formatTime12Hour(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+  if (!match) return time;
+
+  const hours24 = Number(match[1]);
+  const minutes = match[2];
+  if (hours24 < 0 || hours24 > 23 || Number(minutes) > 59) return time;
+
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  const hours12 = hours24 % 12 || 12;
+  return `${hours12}:${minutes} ${period}`;
+}
+
 export function TimelineTab({ events }: TimelineTabProps) {
   if (events.length === 0) {
     return (
@@ -29,7 +44,7 @@ export function TimelineTab({ events }: TimelineTabProps) {
           <article className="border-2 border-wood-500 bg-espresso-800 p-5 shadow-dossier transition-colors hover:border-brass-400">
             <div className="flex flex-wrap items-center gap-2.5 font-mono">
               <span className="border border-brass-500/60 bg-espresso-900 px-2.5 py-0.5 text-xs font-bold text-brass-300">
-                {event.time}
+                {formatTime12Hour(event.time)}
               </span>
               <span className="border border-sage-700 bg-sage-500/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-sage-400">
                 LOC // {event.location}
