@@ -31,16 +31,16 @@ export function WorkspacePage({
   accuseError,
   onAccuse,
 }: WorkspacePageProps) {
-  const [activeTab, setActiveTab] = useState<WorkspaceTabId>('suspects');
+  const [activeTab, setActiveTab] = useState<WorkspaceTabId>('timeline');
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
         return;
       }
-      if (event.key === '1') setActiveTab('suspects');
+      if (event.key === '1') setActiveTab('timeline');
       if (event.key === '2') setActiveTab('clues');
-      if (event.key === '3') setActiveTab('timeline');
+      if (event.key === '3') setActiveTab('suspects');
       if (event.key === '4') setActiveTab('solver');
     };
 
@@ -49,9 +49,9 @@ export function WorkspacePage({
   }, []);
 
   const tabs: { id: WorkspaceTabId; keyHint: string; label: string; count?: number }[] = [
-    { id: 'suspects', keyHint: '1', label: 'Suspects', count: caseData.suspects.length },
+    { id: 'timeline', keyHint: '1', label: 'Timeline', count: caseData.timeline.length },
     { id: 'clues', keyHint: '2', label: 'Clues', count: caseData.clues.length },
-    { id: 'timeline', keyHint: '3', label: 'Timeline', count: caseData.timeline.length },
+    { id: 'suspects', keyHint: '3', label: 'Suspects', count: caseData.suspects.length },
     { id: 'solver', keyHint: '4', label: 'Solver' },
   ];
 
