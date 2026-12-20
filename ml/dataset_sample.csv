@@ -1,0 +1,4 @@
+case_id,template,suspect_id,evidence_count,contradictions,alibi_consistency,timeline_matches,label
+case_001,unknown,s1,1,1,0.0,0,0
+case_001,unknown,s2,1,0,0.5,1,1
+case_001,unknown,s3,1,1,0.0,0,0
