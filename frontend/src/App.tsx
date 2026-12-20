@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { accuseSuspect, createNewCase, fetchCase } from './api/caseApi';
+import { IntroVideoPlayer, isGameMode } from './components/IntroVideoPlayer';
 import { LandingPage } from './pages/LandingPage';
 import { ReportPage } from './pages/ReportPage';
 import { WorkspacePage } from './pages/WorkspacePage';
-import type { AccusationResult, CaseData } from './types/case';
+import type { AccusationResult, CaseData, GameMode } from './types/case';
 
 export function App() {
   const [activeCase, setActiveCase] = useState<CaseData | null>(null);
+  const [activeMode, setActiveMode] = useState<GameMode | null>(null);
+  const [isPlayingIntro, setIsPlayingIntro] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [accusedSuspectId, setAccusedSuspectId] = useState<string | null>(null);
@@ -21,20 +24,29 @@ export function App() {
   };
 
   const handleNewCase = async (template: string, difficulty: string) => {
+    const mode = isGameMode(template) ? template : null;
+    setActiveMode(mode);
+    setActiveCase(null);
+    clearAccusation();
     setIsLoading(true);
     setError(null);
+    // Play the chosen game mode intro briefing while the new case loads in the background.
+    setIsPlayingIntro(mode !== null);
+
     try {
       const loadedCase = await createNewCase(template, difficulty);
       setActiveCase(loadedCase);
-      clearAccusation();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create case.');
+      setIsPlayingIntro(false);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleOpenCase = async (caseId: string) => {
+    setActiveMode(null);
+    setIsPlayingIntro(false);
     setIsLoading(true);
     setError(null);
     try {
@@ -78,7 +90,28 @@ export function App() {
     }
   };
 
+  if (isPlayingIntro && activeMode) {
+    return (
+      <IntroVideoPlayer
+        mode={activeMode}
+        onComplete={() => setIsPlayingIntro(false)}
+      />
+    );
+  }
+
   if (!activeCase) {
+    if (isLoading) {
+      return (
+        <div className="flex h-screen w-screen items-center justify-center bg-[#1b120e] text-parchment-100">
+          <div className="wood-hud px-6 py-4 text-center">
+            <p className="font-pixel text-lg tracking-wider text-brass-300">
+              OPENING CASE FILE...
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <LandingPage
         onNewCase={handleNewCase}
@@ -99,6 +132,8 @@ export function App() {
         onReopenCase={clearAccusation}
         onBackHome={() => {
           setActiveCase(null);
+          setActiveMode(null);
+          setIsPlayingIntro(false);
           setError(null);
           clearAccusation();
         }}
@@ -109,11 +144,15 @@ export function App() {
   return (
     <WorkspacePage
       caseData={activeCase}
+      mode={activeMode}
       onBackHome={() => {
         setActiveCase(null);
+        setActiveMode(null);
+        setIsPlayingIntro(false);
         setError(null);
         clearAccusation();
       }}
+      onReplayIntro={activeMode ? () => setIsPlayingIntro(true) : undefined}
       onReloadCase={handleReloadCase}
       isReloading={isLoading}
       error={error}
