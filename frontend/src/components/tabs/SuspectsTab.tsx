@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { getSuspectPortraitMap, SuspectPortrait } from '../SuspectPortrait';
 import type { AccusationResult, Clue, Suspect } from '../../types/case';
 
 interface SuspectsTabProps {
+  caseId: string;
   suspects: Suspect[];
   clues: Clue[];
   accusationResult: AccusationResult | null;
@@ -11,6 +13,7 @@ interface SuspectsTabProps {
 }
 
 export function SuspectsTab({
+  caseId,
   suspects,
   clues,
   accusationResult,
@@ -20,6 +23,10 @@ export function SuspectsTab({
 }: SuspectsTabProps) {
   // Which suspect the player is about to accuse (drives the confirm dialog).
   const [confirming, setConfirming] = useState<Suspect | null>(null);
+  const portraitMap = useMemo(
+    () => getSuspectPortraitMap(suspects, caseId),
+    [suspects, caseId],
+  );
 
   const hasAccused = accusationResult !== null;
 
@@ -79,7 +86,7 @@ export function SuspectsTab({
           const linkedClues = clues.filter((clue) =>
             clue.linked_suspect_ids.includes(suspect.suspect_id),
           );
-          const initial = suspect.name.slice(0, 1).toUpperCase();
+          const portrait = portraitMap.get(suspect.suspect_id);
 
           return (
             <article
@@ -94,20 +101,13 @@ export function SuspectsTab({
 
               <div>
                 <div className="flex items-center gap-4">
-                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center border-2 border-wood-500 bg-parchment-300 font-mono text-xl font-black text-parchment-900">
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      className="absolute inset-0 h-full w-full p-2 text-wood-600/30"
-                    >
-                      <circle cx="12" cy="8" r="4" />
-                      <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" />
-                    </svg>
-                    <span className="relative z-10">{initial}</span>
-                  </div>
+                  {portrait && (
+                    <SuspectPortrait
+                      portrait={portrait}
+                      alt={`${suspect.name} suspect portrait`}
+                      className="h-20 w-20"
+                    />
+                  )}
 
                   <div className="min-w-0">
                     <span className="inline-block border border-wood-500 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">

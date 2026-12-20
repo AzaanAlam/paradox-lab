@@ -173,3 +173,48 @@
 .animate-room-dim {
   animation: roomDimPulse 5.5s ease-in-out infinite;
 }
+
+/* Stepped indie pixel-art idle breathing (subtle 1-2px bob like RPG dialogue sprites) */
+@keyframes suspectIdle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+/* Periodic pixel blink on the character's eyelid layer */
+@keyframes suspectBlink {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  94%,
+  97% {
+    opacity: 1;
+  }
+}
+
+.suspect-portrait-frame {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #6b4028;
+  background-color: #140d0a;
+}
+
+.suspect-portrait-svg {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+  animation: suspectIdle 3.2s steps(4) infinite;
+}
+
+.group:hover .suspect-portrait-svg {
+  animation-duration: 1.5s;
+}
+
+.suspect-blink-lids {
+  animation: suspectBlink 4.8s steps(1) infinite;
+}
