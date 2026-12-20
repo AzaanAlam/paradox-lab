@@ -15,14 +15,14 @@ const ACTION_TONES: Record<string, string> = {
   accept: 'text-sage-400',
 };
 
-// Real output captured from `ml.rank.rank(case_001)` on the 1-fixture smoke-test model.
+// Real output captured from `ml.rank.rank(case_001)` trained on 60 generated theft cases.
 // Replace with GET /api/cases/{caseId}/ranking once the backend route is added.
 const SAMPLE_ML_RANKING: MlRankingResult = {
   status: 'ok',
   rankings: [
-    { suspect_id: 's2', score: 0.764 },
-    { suspect_id: 's1', score: 0.1181 },
-    { suspect_id: 's3', score: 0.1181 },
+    { suspect_id: 's2', score: 0.9386 },
+    { suspect_id: 's1', score: 0.0045 },
+    { suspect_id: 's3', score: 0.0045 },
   ],
 };
 
