@@ -109,6 +109,26 @@ class Rule:
         raise NotImplementedError("Subclasses must implement check()")
 
 
+class EvidenceExclusionRule(Rule):
+    """Rules out a suspect explicitly excluded by forensic or access evidence."""
+
+    name = "evidence_exclusion"
+
+    def check(self, suspect_id, clue, timeline):
+        if suspect_id not in clue.get("linked_suspect_ids", []):
+            return True, ""
+
+        reliability = str(clue.get("reliability", "")).lower()
+        if reliability in ("unverified", "unresolved"):
+            return True, ""
+
+        clue_type = str(clue.get("type", "")).lower()
+        description = clue.get("description", "Ruled out by forensic evidence")
+        if clue_type in ("exclusion", "eliminates", "forensic_exclusion"):
+            return False, f"evidence_exclusion: {description}"
+        return True, ""
+
+
 class AlibiConflictRule(Rule):
     """Rules out a suspect if a clue gives them a valid alibi at the crime time."""
 
@@ -122,10 +142,10 @@ class AlibiConflictRule(Rule):
         reliability = str(clue.get("reliability", "")).lower()
         description = clue.get("description", "Ruled out by alibi")
 
-        # Unverified rumors and red herrings cannot deductively eliminate a suspect.
+        # Unverified rumors, red herrings, and broken-alibi statements never rule out a suspect.
         if reliability in ("unverified", "unresolved"):
             return True, ""
-        if clue_type in ("red_herring", "incriminating", "evidence", "motive"):
+        if clue_type in ("red_herring", "incriminating", "evidence", "motive", "statement", "broken_alibi"):
             return True, ""
         if clue_type in ("alibi", "exclusion", "eliminates"):
             return False, f"alibi_conflict: {description}"
@@ -203,7 +223,7 @@ class TimelineOverlapRule(Rule):
         reliability = str(clue.get("reliability", "")).lower()
         if reliability in ("unverified", "unresolved"):
             return True, ""
-        if clue_type in ("red_herring", "incriminating", "evidence", "motive"):
+        if clue_type in ("red_herring", "incriminating", "evidence", "motive", "statement", "broken_alibi"):
             return True, ""
 
         description = clue.get("description", "Timeline overlap conflict")
@@ -237,11 +257,13 @@ class TimelineOverlapRule(Rule):
 
 
 # Ready-to-use rule instances and helper functions
+evidence_exclusion = EvidenceExclusionRule()
 alibi_conflict = AlibiConflictRule()
 presence_required = PresenceRequiredRule()
 timeline_overlap = TimelineOverlapRule()
 
 DEFAULT_RULES = [
+    evidence_exclusion,
     presence_required,
     timeline_overlap,
     alibi_conflict,

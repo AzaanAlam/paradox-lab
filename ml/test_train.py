@@ -93,6 +93,9 @@ class TestMlTrain(unittest.TestCase):
             artifact = joblib.load(model_path)
             self.assertEqual(artifact["feature_columns"], list(FEATURE_COLUMNS))
             self.assertEqual(artifact["random_seed"], RANDOM_SEED)
+            clf = artifact["model"].named_steps["classifier"]
+            self.assertEqual(clf.C, 0.4)
+            self.assertEqual(clf.class_weight, "balanced")
 
     def test_single_fixture_smoke_test(self) -> None:
         with FULL_FIXTURE.open("r", encoding="utf-8") as handle:

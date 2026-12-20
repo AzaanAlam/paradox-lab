@@ -21,7 +21,14 @@ from solver.rules import (
     presence_required,
     timeline_overlap,
 )
-from solver.solver import compare_dfs_bfs, solve, solve_bfs, what_if_disable_clue
+from solver.solver import (
+    compare_dfs_bfs,
+    solve,
+    solve_astar,
+    solve_best_first,
+    solve_bfs,
+    what_if_disable_clue,
+)
 from solver.structures import HashTable, Queue, Stack
 
 
@@ -305,6 +312,38 @@ class TestBFSAndComparison(unittest.TestCase):
         self.assertIn("DFS (Stack)", comparison["table"])
         self.assertIn("BFS (Queue)", comparison["table"])
         self.assertIn("States Explored", comparison["table"])
+
+    def test_minheap_clue_pruning_reduces_states_vs_dfs_and_bfs(self):
+        # Circumstantial clues appear first; forensic & alibi exclusions appear last.
+        case = {
+            "case_id": "heap_pruning_test",
+            "title": "Late Exclusions Case",
+            "suspects": [
+                {"suspect_id": "s1", "name": "Alice", "motive_strength": 0.9, "opportunity_score": 0.9, "alibi_reliability": 0.4},
+                {"suspect_id": "s2", "name": "Bob", "motive_strength": 0.7, "opportunity_score": 0.75, "alibi_reliability": 0.45},
+                {"suspect_id": "s3", "name": "Carol", "motive_strength": 0.3, "opportunity_score": 0.3, "alibi_reliability": 0.85},
+            ],
+            "clues": [
+                {"clue_id": "c1", "description": "Alice argued near vault", "linked_suspect_ids": ["s1"], "type": "motive", "reliability": "verified"},
+                {"clue_id": "c2", "description": "Alice seen near vault at 8pm", "linked_suspect_ids": ["s1"], "type": "incriminating", "reliability": "verified"},
+                {"clue_id": "c3", "description": "Bob badge logged at vault", "linked_suspect_ids": ["s2"], "type": "incriminating", "reliability": "verified"},
+                {"clue_id": "c4", "description": "Unverified tip about Carol", "linked_suspect_ids": ["s3"], "type": "statement", "reliability": "unverified"},
+                {"clue_id": "c5", "description": "Forensics cleared Alice from vault", "linked_suspect_ids": ["s1"], "type": "exclusion", "reliability": "verified"},
+                {"clue_id": "c6", "description": "Carol was at the cafe at 9pm", "linked_suspect_ids": ["s3"], "type": "alibi", "reliability": "verified", "time": "21:00", "location": "cafe"},
+            ],
+            "timeline": [{"event_id": "e1", "time": "21:00", "description": "Theft", "location": "vault"}],
+        }
+        dfs_res = solve(case)
+        bfs_res = solve_bfs(case)
+        best_res = solve_best_first(case)
+        astar_res = solve_astar(case)
+
+        self.assertEqual(dfs_res["candidate_solutions"], ["s2"])
+        self.assertEqual(bfs_res["candidate_solutions"], ["s2"])
+        self.assertEqual(best_res["candidate_solutions"], ["s2"])
+        self.assertEqual(astar_res["candidate_solutions"], ["s2"])
+        self.assertLess(best_res["states_explored"], dfs_res["states_explored"])
+        self.assertLess(astar_res["states_explored"], bfs_res["states_explored"])
 
 
 class TestWhatIf(unittest.TestCase):

@@ -49,6 +49,8 @@ class TestRankFunction(unittest.TestCase):
         for score in scores:
             self.assertGreaterEqual(score, 0.0)
             self.assertLessEqual(score, 1.0)
+        # Runtime probabilities are normalized across suspects to sum to 1.0.
+        self.assertAlmostEqual(sum(scores), 1.0, places=3)
         self.assertEqual(rankings[0]["suspect_id"], "s2")
 
 

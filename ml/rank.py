@@ -66,13 +66,22 @@ def rank(
     classes = list(model.classes_)
     culprit_index = classes.index(1)
 
+    # Score each suspect independently, then normalize raw predict_proba
+    # outputs across the case's suspects so probabilities sum to 1.0.
+    raw_scores = [float(probs[culprit_index]) for probs in probabilities]
+    total_score = sum(raw_scores)
+    if total_score > 0.0:
+        norm_scores = [score / total_score for score in raw_scores]
+    else:
+        norm_scores = [1.0 / len(raw_scores)] * len(raw_scores)
+
     rankings = [
         {
             "suspect_id": str(row["suspect_id"]),
-            "score": round(float(probs[culprit_index]), 4),
+            "score": round(float(score), 4),
             "top_factors": _top_feature_factors(model, feature_columns, vec),
         }
-        for row, vec, probs in zip(feature_rows, matrix, probabilities)
+        for row, vec, score in zip(feature_rows, matrix, norm_scores)
     ]
     rankings.sort(key=lambda item: item["score"], reverse=True)
 

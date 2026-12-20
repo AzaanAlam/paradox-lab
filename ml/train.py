@@ -27,6 +27,7 @@ from typing import Any
 import joblib
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -75,7 +76,15 @@ def _fit_and_score(
     model = Pipeline(
         [
             ("scaler", StandardScaler()),
-            ("classifier", LogisticRegression(random_state=seed, max_iter=1000)),
+            (
+                "classifier",
+                LogisticRegression(
+                    C=0.4,
+                    class_weight="balanced",
+                    random_state=seed,
+                    max_iter=1000,
+                ),
+            ),
         ]
     )
     model.fit(x_train, y_train)
@@ -103,19 +112,24 @@ def split_by_template(
     test_ratio: float = 0.25,
     seed: int = RANDOM_SEED,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
-    """Disjoint case-level split (ensures zero case leakage between train and test)."""
+    """Disjoint case-level GroupShuffleSplit (or template holdout on tiny sets).
+
+    Ensures suspects from the same `case_id` never leak across train and test.
+    """
     rng = random.Random(seed)
-    case_ids = sorted({str(row["case_id"]) for row in rows})
-    if len(case_ids) >= 4:
-        shuffled = list(case_ids)
-        rng.shuffle(shuffled)
-        test_count = max(1, min(round(len(shuffled) * test_ratio), len(shuffled) - 1))
-        test_cases = set(shuffled[:test_count])
-        train_rows = [row for row in rows if row["case_id"] not in test_cases]
-        test_rows = [row for row in rows if row["case_id"] in test_cases]
+    case_ids = [str(row["case_id"]) for row in rows]
+    unique_cases = sorted(set(case_ids))
+    templates = sorted({str(row["template"]) for row in rows})
+
+    # On full datasets (5+ cases) or single-template multi-case sets (2+ cases),
+    # use sklearn's GroupShuffleSplit grouped by `case_id`.
+    if len(unique_cases) >= 5 or (len(templates) == 1 and len(unique_cases) >= 2):
+        splitter = GroupShuffleSplit(n_splits=1, test_size=test_ratio, random_state=seed)
+        train_idx, test_idx = next(splitter.split(rows, groups=case_ids))
+        train_rows = [rows[i] for i in train_idx]
+        test_rows = [rows[i] for i in test_idx]
         return train_rows, test_rows, "by_case"
 
-    templates = sorted({str(row["template"]) for row in rows})
     if len(templates) >= 2:
         shuffled_t = list(templates)
         rng.shuffle(shuffled_t)
@@ -130,7 +144,7 @@ def split_by_template(
 def train_and_evaluate(
     cases: list[dict[str, Any]],
     model_path: Path = DEFAULT_MODEL_PATH,
-    metrics_path: Path | None = DEFAULT_METRICS_PATH,
+    metrics_path: Path | None = None,
     seed: int = RANDOM_SEED,
     test_ratio: float = 0.25,
 ) -> dict[str, Any]:
@@ -181,7 +195,7 @@ def train_and_evaluate(
 
     metrics_payload: dict[str, Any] = {
         "model_available": True,
-        "model_type": "Scikit-learn LogisticRegression (StandardScaler Pipeline)",
+        "model_type": "StandardScaler + LogisticRegression(C=0.4, class_weight='balanced')",
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "random_seed": seed,
         "dataset_cases": len(cases),
@@ -189,7 +203,7 @@ def train_and_evaluate(
         "train_cases": train_case_count,
         "test_cases": test_case_count,
         "split_strategy": (
-            "Case-level disjoint split (75%/25%) + Leave-One-Template-Out validation"
+            "GroupShuffleSplit on case_id (75%/25%) + Leave-One-Template-Out validation"
             if template_holdout
             else split_strategy
         ),

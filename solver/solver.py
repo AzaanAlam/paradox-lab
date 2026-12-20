@@ -22,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from solver.rules import evaluate_rules
+from solver.rules import ALIBI_PHRASES, NEGATION_PHRASES, evaluate_rules
 from solver.structures import HashTable, LinkedQueue, MinHeap, SearchTree, Stack
 
 
@@ -330,12 +330,49 @@ def solve_bfs(case, rules=None, find_first=False):
     }
 
 
+def _clue_pruning_priority(clue, index):
+    """Score how aggressively a clue prunes suspects (smaller = check earlier).
+
+    Verified alibi and forensic exclusion clues eliminate innocent candidates
+    immediately, so scheduling them ahead of circumstantial clues with a MinHeap
+    dramatically reduces wasted state expansions in Best-First and A* search.
+    """
+    reliability = str(clue.get("reliability") or "").lower()
+    ctype = str(clue.get("type") or "").lower()
+
+    if reliability not in ("unverified", "unresolved"):
+        if ctype in ("exclusion", "eliminates", "forensic_exclusion", "alibi"):
+            return (0, index)
+        if clue.get("required_suspect_ids") is not None:
+            return (0, index)
+
+    if not ctype:
+        desc = str(clue.get("description") or "").lower()
+        if any(p in desc for p in NEGATION_PHRASES) or any(p in desc for p in ALIBI_PHRASES):
+            return (1, index)
+
+    return (2, index)
+
+
 def _solve_priority(case, mode="astar", rules=None, ml_scores=None, find_first=False):
-    """Best-First (`h(n)`) or A* (`f(n) = g(n) + h(n)`) search using custom MinHeap."""
+    """Best-First (`h(n)`) or A* (`f(n) = g(n) + h(n)`) search using custom MinHeap.
+
+    Uses a second MinHeap to schedule high-pruning exclusion clues before
+    circumstantial/supporting clues so innocent branches fail fast.
+    """
     suspects = case.get("suspects", [])
-    clues = case.get("clues", [])
+    raw_clues = case.get("clues", [])
     timeline = case.get("timeline", [])
     suspect_by_id = {s["suspect_id"]: s for s in suspects}
+
+    # Order clues by pruning power using our hand-written MinHeap.
+    clue_heap = MinHeap()
+    for orig_idx, clue in enumerate(raw_clues):
+        clue_heap.push(_clue_pruning_priority(clue, orig_idx), clue)
+    clues = []
+    while not clue_heap.is_empty():
+        _, ordered_clue = clue_heap.pop()
+        clues.append(ordered_clue)
 
     _build_clue_index(clues)
     rule_cache = HashTable(initial_capacity=max(16, len(suspects) * len(clues) * 2))

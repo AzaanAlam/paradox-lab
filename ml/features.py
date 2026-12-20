@@ -37,7 +37,18 @@ FEATURE_COLUMNS: tuple[str, ...] = (
 )
 
 # Keys that must never appear in extracted feature rows.
-FORBIDDEN_KEYS: frozenset[str] = frozenset({"solution", "culprit_id", "is_culprit", "label", "answer"})
+FORBIDDEN_KEYS: frozenset[str] = frozenset(
+    {
+        "solution",
+        "culprit_id",
+        "is_culprit",
+        "label",
+        "answer",
+        "is_misleading",
+        "alibi_corroborated",
+        "contradicts_suspect_ids",
+    }
+)
 
 SUPPORTING_TYPES: frozenset[str] = frozenset({"incriminating", "evidence", "motive", "red_herring"})
 UNCERTAIN_LABELS: frozenset[str] = frozenset({"unverified", "unresolved", "uncertain"})
@@ -114,10 +125,14 @@ def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
             if is_uncertain:
                 uncertain_count += 1
 
-            # Treat a clue as "supporting suspicion" if typed incriminating/motive/red_herring
-            # OR if untyped and mentions the crime location.
+            # Intentional feature blindness: NEVER inspect `contradicts_suspect_ids`,
+            # `alibi_corroborated`, `is_misleading`, or `classification == "contradiction"`.
+            supports_ids = clue.get("supports_suspect_ids")
             mentions_scene = any(loc in desc_lower for loc in crime_locations)
-            is_supporting = (ctype in SUPPORTING_TYPES) or (not ctype and mentions_scene)
+            if supports_ids is not None:
+                is_supporting = suspect_id in supports_ids
+            else:
+                is_supporting = (ctype in SUPPORTING_TYPES) or (not ctype and mentions_scene)
             if is_supporting:
                 supporting_scores.append(rel_score)
 
@@ -130,7 +145,11 @@ def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
         motive_strength = round(_safe_float(suspect.get("motive_strength"), 0.5), 4)
         opportunity_score = round(_safe_float(suspect.get("opportunity_score"), 0.5), 4)
         rel_closeness = round(_safe_float(suspect.get("relationship_closeness"), 0.5), 4)
-        has_access_raw = suspect.get("has_access")
+        has_access_raw = (
+            suspect.get("has_required_access")
+            if suspect.get("has_required_access") is not None
+            else suspect.get("has_access")
+        )
         has_required_access = 1.0 if has_access_raw is True else (0.0 if has_access_raw is False else 0.5)
 
         if suspect.get("alibi_reliability") is not None:
@@ -167,6 +186,10 @@ def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append(row)
 
     return rows
+
+
+# Alias matching Screenshot 1 naming (`extract_suspect_features`).
+extract_suspect_features = extract_features
 
 
 def main() -> None:
