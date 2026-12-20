@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Suspect } from '../types/case';
 
 const FEMALE_PORTRAITS = [
@@ -12,6 +13,34 @@ const MALE_PORTRAITS = [
   '/suspects/male-2.jpg',
   '/suspects/male-3.jpg',
   '/suspects/male-4.jpg',
+];
+
+// Distinct moody noir palettes applied via CSS filter so every suspect feels unique
+// instead of all sharing the same crimson base art.
+export interface PortraitStyle {
+  src: string;
+  filter: string;
+  accentHex: string;
+  delaySec: number;
+}
+
+const NOIR_PALETTES: Array<{ filter: string; accentHex: string }> = [
+  // Steel Blue / Midnight Rain
+  { filter: 'hue-rotate(205deg) saturate(0.95) contrast(1.2) brightness(1.12)', accentHex: '#244b6b' },
+  // Amber Brass
+  { filter: 'hue-rotate(38deg) saturate(1.15) contrast(1.14) brightness(1.12)', accentHex: '#8a5a19' },
+  // Banker's Lamp Emerald
+  { filter: 'hue-rotate(128deg) saturate(0.9) contrast(1.18) brightness(1.08)', accentHex: '#2c5a37' },
+  // Smoky Violet
+  { filter: 'hue-rotate(268deg) saturate(1.0) contrast(1.18) brightness(1.12)', accentHex: '#562b63' },
+  // Vintage Sepia / Warm Parchment
+  { filter: 'sepia(0.85) hue-rotate(-6deg) saturate(0.95) contrast(1.18) brightness(1.12)', accentHex: '#6e5235' },
+  // Deep Teal Noir
+  { filter: 'hue-rotate(168deg) saturate(0.95) contrast(1.2) brightness(1.1)', accentHex: '#1d5254' },
+  // Burnt Copper
+  { filter: 'hue-rotate(18deg) saturate(1.25) contrast(1.16) brightness(1.08)', accentHex: '#7c3618' },
+  // Classic Crimson Noir
+  { filter: 'hue-rotate(-4deg) saturate(1.05) contrast(1.16) brightness(1.08)', accentHex: '#6e1818' },
 ];
 
 // Matches backend/app/services/generator.py NAME_POOL (plus common fallbacks).
@@ -44,19 +73,19 @@ function hashString(input: string): number {
 }
 
 /**
- * Assigns each suspect a gender-matched noir pixel-art portrait URL.
- * Deterministic per (caseId, suspect_id, name) so portraits stay consistent
- * within a case, look varied across cases, and avoid duplicates in the same case.
+ * Assigns each suspect a gender-matched noir pixel-art portrait and a distinct
+ * color palette, deterministic per (caseId, suspect_id, name).
  */
 export function getSuspectPortraitMap(
   suspects: Suspect[],
   caseId: string,
-): Map<string, string> {
-  const result = new Map<string, string>();
+): Map<string, PortraitStyle> {
+  const result = new Map<string, PortraitStyle>();
   const usedFemale = new Set<number>();
   const usedMale = new Set<number>();
+  const usedPalettes = new Set<number>();
 
-  for (const suspect of suspects) {
+  suspects.forEach((suspect, index) => {
     const gender = inferGender(suspect.name);
     const pool = gender === 'female' ? FEMALE_PORTRAITS : MALE_PORTRAITS;
     const used = gender === 'female' ? usedFemale : usedMale;
@@ -71,29 +100,58 @@ export function getSuspectPortraitMap(
       }
     }
     used.add(chosenIdx);
-    result.set(suspect.suspect_id, pool[chosenIdx]);
-  }
+
+    const paletteStart = hashString(`${caseId}:palette:${suspect.name}`) % NOIR_PALETTES.length;
+    let paletteIdx = paletteStart;
+    for (let offset = 0; offset < NOIR_PALETTES.length; offset++) {
+      const candidate = (paletteStart + offset) % NOIR_PALETTES.length;
+      if (!usedPalettes.has(candidate)) {
+        paletteIdx = candidate;
+        break;
+      }
+    }
+    usedPalettes.add(paletteIdx);
+
+    const palette = NOIR_PALETTES[paletteIdx];
+    result.set(suspect.suspect_id, {
+      src: pool[chosenIdx],
+      filter: palette.filter,
+      accentHex: palette.accentHex,
+      delaySec: (index * 0.55) % 3.8,
+    });
+  });
 
   return result;
 }
 
 interface SuspectPortraitProps {
-  src: string;
+  portrait: PortraitStyle;
   alt: string;
   className?: string;
 }
 
 export function SuspectPortrait({
-  src,
+  portrait,
   alt,
-  className = 'h-16 w-16',
+  className = 'h-20 w-20',
 }: SuspectPortraitProps) {
+  const imgStyle: CSSProperties = {
+    filter: portrait.filter,
+    animationDelay: `${portrait.delaySec}s`,
+  };
+
   return (
-    <img
-      src={src}
-      alt={alt}
-      draggable={false}
-      className={`pixelated-art shrink-0 border-2 border-wood-500 bg-[#2d0204] object-cover shadow-sm ${className}`}
-    />
+    <div
+      className={`suspect-portrait-frame shrink-0 shadow-sm transition-colors group-hover:border-brass-400 ${className}`}
+      style={{ borderColor: portrait.accentHex }}
+    >
+      <img
+        src={portrait.src}
+        alt={alt}
+        draggable={false}
+        style={imgStyle}
+        className="suspect-portrait-img h-full w-full object-cover"
+      />
+    </div>
   );
 }

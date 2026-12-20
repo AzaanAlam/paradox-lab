@@ -173,3 +173,60 @@
 .animate-room-dim {
   animation: roomDimPulse 5.5s ease-in-out infinite;
 }
+
+/* Subtle retro pixel-art suspect portrait idle breathing + lamp shimmer */
+@keyframes suspectIdle {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1.06);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.09);
+  }
+}
+
+@keyframes suspectScanGlow {
+  0%,
+  100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+.suspect-portrait-frame {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #6b4028;
+  background-color: #140d0a;
+}
+
+/* Subtle retro CRT scanlines + warm vignette so portraits feel like an indie game */
+.suspect-portrait-frame::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.28) 2px,
+      rgba(0, 0, 0, 0.28) 3px
+    ),
+    radial-gradient(circle at 35% 30%, rgba(255, 240, 210, 0.12) 0%, rgba(0, 0, 0, 0.4) 100%);
+  animation: suspectScanGlow 4.6s steps(4) infinite;
+}
+
+.suspect-portrait-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  animation: suspectIdle 3.8s steps(6) infinite;
+  transition: transform 180ms steps(3), filter 180ms ease;
+}
+
+.group:hover .suspect-portrait-img {
+  animation-duration: 1.9s;
+}

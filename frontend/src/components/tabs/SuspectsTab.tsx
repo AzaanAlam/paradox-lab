@@ -86,7 +86,12 @@ export function SuspectsTab({
           const linkedClues = clues.filter((clue) =>
             clue.linked_suspect_ids.includes(suspect.suspect_id),
           );
-          const portraitUrl = portraitMap.get(suspect.suspect_id) ?? '/suspects/male-1.jpg';
+          const portrait = portraitMap.get(suspect.suspect_id) ?? {
+            src: '/suspects/male-1.jpg',
+            filter: 'none',
+            accentHex: '#6b4028',
+            delaySec: 0,
+          };
 
           return (
             <article
@@ -102,9 +107,9 @@ export function SuspectsTab({
               <div>
                 <div className="flex items-center gap-4">
                   <SuspectPortrait
-                    src={portraitUrl}
+                    portrait={portrait}
                     alt={`${suspect.name} suspect portrait`}
-                    className="h-16 w-16"
+                    className="h-20 w-20"
                   />
 
                   <div className="min-w-0">
