@@ -78,6 +78,23 @@ class AccusationResult(BaseModel):
     culprit_id: str
 
 
+class TheoryRequest(BaseModel):
+    """Body for testing a theory: which suspect the player wants to reason about."""
+
+    suspect_id: str
+
+
+class SolverTraceResult(BaseModel):
+    """The sanitized solver result shown to the player.
+
+    Only `status` and `trace` are exposed. `candidate_solutions` (the answer)
+    is intentionally omitted so the culprit can never leak.
+    """
+
+    status: str
+    trace: list[dict]
+
+
 def to_public_case(case: Case) -> PublicCase:
     """Convert a full Case into a PublicCase, dropping the solution field."""
     return PublicCase(

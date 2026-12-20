@@ -1,20 +1,27 @@
 """FastAPI app for Paradox Lab.
 
 Routes:
-- GET /health          -> simple liveness check
-- GET /cases/{case_id} -> the public case (no solution data)
+- GET /health                       -> simple liveness check
+- GET /cases/{case_id}              -> the public case (no solution data)
+- POST /cases/{case_id}/accuse      -> reveal whether an accusation is correct
+- POST /cases/{case_id}/test-theory -> solver trace for a theory (no leak)
+- GET /cases/{case_id}/solver-trace -> solver trace (no leak)
 """
 
 import json
+import sys
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.schemas import (
     AccusationRequest,
     AccusationResult,
     Case,
     PublicCase,
+    SolverTraceResult,
+    TheoryRequest,
     to_public_case,
 )
 
@@ -22,7 +29,25 @@ from app.models.schemas import (
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SHARED_DIR = REPO_ROOT / "shared"
 
+# The solver lives in the sibling `solver/` package, so it is only importable
+# when the repo root is on sys.path. Insert it here (matching solver/*.py) so
+# this works no matter which directory uvicorn is launched from.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from solver.solver import solve  # noqa: E402
+
 app = FastAPI(title="Paradox Lab API")
+
+# The Vite dev server runs on :5173, a different origin from this API. Browsers
+# block cross-origin responses unless the server echoes these CORS headers, so
+# we allow the two localhost spellings the dev server can be reached on.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 def _load_case(case_id: str) -> Case:
@@ -64,3 +89,39 @@ def accuse(case_id: str, body: AccusationRequest) -> AccusationResult:
     case = _load_case(case_id)
     correct = body.suspect_id == case.solution.culprit_id
     return AccusationResult(correct=correct, culprit_id=case.solution.culprit_id)
+
+
+def _sanitize_trace(result: dict) -> dict:
+    """Strip anything that reveals the answer from a solve() result.
+
+    `candidate_solutions` is dropped entirely, and `accept` steps (which name
+    the surviving culprit) are removed from the trace. What remains is the
+    status plus the consider/reject/backtrack reasoning.
+    """
+    safe_trace = [step for step in result["trace"] if step.get("action") != "accept"]
+    return {"status": result["status"], "trace": safe_trace}
+
+
+@app.post("/cases/{case_id}/test-theory", response_model=SolverTraceResult)
+def test_theory(case_id: str, body: TheoryRequest) -> SolverTraceResult:
+    """Run the solver on a theory and return the sanitized trace.
+
+    The theory's suspect_id is validated to exist, but the answer itself is
+    never revealed: only status and a sanitized trace are returned.
+    """
+    case = _load_case(case_id)
+
+    valid_ids = {s.suspect_id for s in case.suspects}
+    if body.suspect_id not in valid_ids:
+        raise HTTPException(status_code=404, detail=f"Suspect '{body.suspect_id}' not found")
+
+    result = solve(case.model_dump())
+    return SolverTraceResult(**_sanitize_trace(result))
+
+
+@app.get("/cases/{case_id}/solver-trace", response_model=SolverTraceResult)
+def solver_trace(case_id: str) -> SolverTraceResult:
+    """Return the sanitized solver trace for a case (no answer leak)."""
+    case = _load_case(case_id)
+    result = solve(case.model_dump())
+    return SolverTraceResult(**_sanitize_trace(result))
