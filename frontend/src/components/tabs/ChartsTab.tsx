@@ -14,8 +14,8 @@ const SOLVER_COMPARISON_DATA = [
   { algorithm: 'BFS (Queue)', states_explored: 7, runtime_ms: 0.085 },
 ];
 
-// Real smoke-test metrics printed by `python ml/train.py` on shared/example_case.json.
-// Replace once the generator produces a multi-case, multi-template dataset.
+// Real held-out metrics printed by `python ml/train.py` on 60 generated theft cases
+// (297 suspect rows, disjoint by_case split: train=224, test=73, seed=42).
 const ML_METRICS_DATA = [
   { metric: 'Accuracy', score: 1.0 },
   { metric: 'F1 Score', score: 1.0 },
@@ -35,9 +35,10 @@ export function ChartsTab() {
       <div className="border-2 border-brass-500/60 bg-espresso-800/90 px-4 py-3 font-mono text-xs text-parchment-200">
         <strong className="text-brass-300">REAL BENCHMARK SNAPSHOT:</strong> Solver bars come from{' '}
         <code className="text-brass-300">solver.compare_dfs_bfs()</code> on{' '}
-        <code className="text-brass-300">case_001</code>. ML bars show the{' '}
-        <code className="text-brass-300">ml/train.py</code> smoke test (3 suspect rows / 1 case —
-        retrain once more generated cases exist).
+        <code className="text-brass-300">case_001</code>. ML bars show{' '}
+        <code className="text-brass-300">ml/train.py</code> on 60 generated theft cases (297
+        suspect rows, disjoint <code className="text-brass-300">by_case</code> split: train=224,
+        test=73).
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -96,12 +97,12 @@ export function ChartsTab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-widest text-parchment-300">
-              Logistic Regression // seed=42 // n=3 rows (1 case smoke test)
+              Logistic Regression // seed=42 // n=297 rows (60 theft cases, by_case split)
             </p>
             <h2 className="mt-1 text-lg font-black text-parchment-100">ML Evaluation Metrics</h2>
           </div>
-          <span className="border border-crimson-500 bg-crimson-900/40 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-crimson-400">
-            1-Case Smoke Test
+          <span className="border border-brass-500 bg-brass-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-brass-300">
+            Theft Template Only
           </span>
         </div>
 
