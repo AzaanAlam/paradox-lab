@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { accuseSuspect, createNewCase, fetchCase } from './api/caseApi';
 import { LandingPage } from './pages/LandingPage';
+import { ReportPage } from './pages/ReportPage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import type { AccusationResult, CaseData } from './types/case';
 
@@ -8,9 +9,16 @@ export function App() {
   const [activeCase, setActiveCase] = useState<CaseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accusedSuspectId, setAccusedSuspectId] = useState<string | null>(null);
   const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null);
   const [isAccusing, setIsAccusing] = useState(false);
   const [accuseError, setAccuseError] = useState<string | null>(null);
+
+  const clearAccusation = () => {
+    setAccusedSuspectId(null);
+    setAccusationResult(null);
+    setAccuseError(null);
+  };
 
   const handleNewCase = async (template: string, difficulty: string) => {
     setIsLoading(true);
@@ -18,8 +26,7 @@ export function App() {
     try {
       const loadedCase = await createNewCase(template, difficulty);
       setActiveCase(loadedCase);
-      setAccusationResult(null);
-      setAccuseError(null);
+      clearAccusation();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create case.');
     } finally {
@@ -33,8 +40,7 @@ export function App() {
     try {
       const loadedCase = await fetchCase(caseId);
       setActiveCase(loadedCase);
-      setAccusationResult(null);
-      setAccuseError(null);
+      clearAccusation();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to open case.');
     } finally {
@@ -49,8 +55,7 @@ export function App() {
     try {
       const refreshedCase = await fetchCase(activeCase.case_id);
       setActiveCase(refreshedCase);
-      setAccusationResult(null);
-      setAccuseError(null);
+      clearAccusation();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to refresh case data.');
     } finally {
@@ -64,6 +69,7 @@ export function App() {
     setAccuseError(null);
     try {
       const result = await accuseSuspect(activeCase.case_id, suspectId);
+      setAccusedSuspectId(suspectId);
       setAccusationResult(result);
     } catch (err) {
       setAccuseError(err instanceof Error ? err.message : 'Failed to accuse.');
@@ -83,14 +89,30 @@ export function App() {
     );
   }
 
+  // End the accuse flow on the dedicated case report screen.
+  if (accusationResult) {
+    return (
+      <ReportPage
+        caseData={activeCase}
+        accusedSuspectId={accusedSuspectId}
+        accusationResult={accusationResult}
+        onReopenCase={clearAccusation}
+        onBackHome={() => {
+          setActiveCase(null);
+          setError(null);
+          clearAccusation();
+        }}
+      />
+    );
+  }
+
   return (
     <WorkspacePage
       caseData={activeCase}
       onBackHome={() => {
         setActiveCase(null);
         setError(null);
-        setAccusationResult(null);
-        setAccuseError(null);
+        clearAccusation();
       }}
       onReloadCase={handleReloadCase}
       isReloading={isLoading}
