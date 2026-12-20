@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
+import { ChartsTab } from '../components/tabs/ChartsTab';
 import { CluesTab } from '../components/tabs/CluesTab';
 import { EvidenceBoardTab } from '../components/tabs/EvidenceBoardTab';
 import { SolverTab } from '../components/tabs/SolverTab';
@@ -7,7 +8,7 @@ import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
 import type { AccusationResult, CaseData } from '../types/case';
 
-type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver' | 'board';
+type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver' | 'board' | 'charts';
 
 interface WorkspacePageProps {
   caseData: CaseData;
@@ -44,6 +45,7 @@ export function WorkspacePage({
       if (event.key === '3') setActiveTab('suspects');
       if (event.key === '4') setActiveTab('solver');
       if (event.key === '5') setActiveTab('board');
+      if (event.key === '6') setActiveTab('charts');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -56,6 +58,7 @@ export function WorkspacePage({
     { id: 'suspects', keyHint: '3', label: 'Suspects', count: caseData.suspects.length },
     { id: 'solver', keyHint: '4', label: 'Solver' },
     { id: 'board', keyHint: '5', label: 'Board' },
+    { id: 'charts', keyHint: '6', label: 'Charts' },
   ];
 
   return (
@@ -157,7 +160,7 @@ export function WorkspacePage({
           </div>
 
           <span className="hidden font-mono text-[11px] uppercase tracking-wider text-parchment-300/75 sm:inline">
-            Keys [1-5] Switch Tabs
+            Keys [1-6] Switch Tabs
           </span>
         </div>
 
@@ -184,6 +187,7 @@ export function WorkspacePage({
             <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
           )}
           {activeTab === 'board' && <EvidenceBoardTab caseData={caseData} />}
+          {activeTab === 'charts' && <ChartsTab />}
         </section>
       </main>
     </div>
