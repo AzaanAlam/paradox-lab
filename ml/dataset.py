@@ -17,10 +17,15 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+BACKEND_DIR = REPO_ROOT / "backend"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 from ml.features import FEATURE_COLUMNS, extract_features  # noqa: E402
+
+DIFFICULTIES: tuple[str, ...] = ("easy", "medium", "hard")
 
 DATASET_COLUMNS: tuple[str, ...] = ("case_id", "template", "suspect_id") + FEATURE_COLUMNS + ("label",)
 
@@ -79,15 +84,38 @@ def load_case_files(paths: list[Path]) -> list[dict[str, Any]]:
     return loaded
 
 
+def generate_cases_batch(
+    count_per_difficulty: int = 20,
+    template: str = "theft",
+    start_seed: int = 1,
+) -> list[dict[str, Any]]:
+    """Generate a reproducible batch of valid unique cases using backend's generator."""
+    from app.services.validator import generate_valid_case
+
+    cases: list[dict[str, Any]] = []
+    seed = start_seed
+    for difficulty in DIFFICULTIES:
+        for _ in range(count_per_difficulty):
+            case_dict, _ = generate_valid_case(
+                template=template,
+                difficulty=difficulty,
+                seed=seed,
+            )
+            seed += 1
+            case_with_meta = dict(case_dict)
+            case_with_meta["template"] = template
+            cases.append(case_with_meta)
+    return cases
+
+
 def main() -> None:
-    """Generate ml/dataset_sample.csv from shared/example_case.json."""
-    fixture_paths = [REPO_ROOT / "shared" / "example_case.json"]
+    """Generate ml/dataset_sample.csv from 60 generated theft cases (20 per difficulty)."""
     output_path = REPO_ROOT / "ml" / "dataset_sample.csv"
 
-    cases = load_case_files(fixture_paths)
+    cases = generate_cases_batch(count_per_difficulty=20, template="theft", start_seed=1)
     rows = build_dataset_rows(cases)
     write_dataset_csv(rows, output_path)
-    print(f"Wrote {len(rows)} rows from {len(cases)} case(s) to {output_path}")
+    print(f"Wrote {len(rows)} rows from {len(cases)} generated case(s) to {output_path}")
 
 
 if __name__ == "__main__":

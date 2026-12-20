@@ -8,7 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ml.dataset import DATASET_COLUMNS, build_dataset_rows, write_dataset_csv
+from ml.dataset import (
+    DATASET_COLUMNS,
+    build_dataset_rows,
+    generate_cases_batch,
+    write_dataset_csv,
+)
 from ml.features import FEATURE_COLUMNS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +61,14 @@ class TestDatasetBuilder(unittest.TestCase):
 
             self.assertEqual(len(loaded), 6)
             self.assertEqual({r["template"] for r in loaded}, {"theft", "sabotage"})
+
+    def test_generate_cases_batch_produces_valid_rows(self) -> None:
+        cases = generate_cases_batch(count_per_difficulty=1, template="theft", start_seed=100)
+        self.assertEqual(len(cases), 3)
+        rows = build_dataset_rows(cases)
+        self.assertGreater(len(rows), 3)
+        self.assertEqual({r["template"] for r in rows}, {"theft"})
+        self.assertEqual(sum(r["label"] for r in rows), len(cases))
 
 
 if __name__ == "__main__":
