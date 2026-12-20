@@ -178,10 +178,10 @@
 @keyframes suspectIdle {
   0%,
   100% {
-    transform: translateY(0px) scale(1.06);
+    transform: translateY(0px) scaleX(var(--portrait-flip, 1)) scale(1.06);
   }
   50% {
-    transform: translateY(-2.5px) scale(1.09);
+    transform: translateY(-2.5px) scaleX(var(--portrait-flip, 1)) scale(1.09);
   }
 }
 

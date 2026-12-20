@@ -1,44 +1,47 @@
 import type { CSSProperties } from 'react';
 import type { Suspect } from '../types/case';
 
+const FEMALE_PORTRAITS = [
+  '/suspects/female-1.jpg',
+  '/suspects/female-2.jpg',
+  '/suspects/female-3.jpg',
+  '/suspects/female-4.jpg',
+];
+
+const MALE_PORTRAITS = [
+  '/suspects/male-1.jpg',
+  '/suspects/male-2.jpg',
+  '/suspects/male-3.jpg',
+  '/suspects/male-4.jpg',
+];
+
+// Distinct moody noir palettes applied via CSS filter so every suspect feels unique
+// instead of all sharing the same crimson base art.
 export interface PortraitStyle {
   src: string;
   filter: string;
   accentHex: string;
   delaySec: number;
+  flipX: boolean;
 }
 
-// Vibrant indie cartoon pixel-art female portraits — keep true colors (no hue shift).
-const FEMALE_PORTRAITS: Array<{ src: string; accentHex: string; filter: string }> = [
-  { src: '/suspects/female-1.jpg', accentHex: '#c89d54', filter: 'contrast(1.04) saturate(1.05)' },
-  { src: '/suspects/female-2.jpg', accentHex: '#5e8261', filter: 'contrast(1.04) saturate(1.05)' },
-  { src: '/suspects/female-3.jpg', accentHex: '#536d8a', filter: 'contrast(1.04) saturate(1.05)' },
-  { src: '/suspects/female-4.jpg', accentHex: '#78506e', filter: 'contrast(1.04) saturate(1.05)' },
-];
-
-// Pixel-art male portraits styled with distinct moody noir color filters (replacing plain red).
-// Ready to swap for matching cartoon male art once image-gen quota resets.
-const MALE_PORTRAITS: Array<{ src: string; accentHex: string; filter: string }> = [
-  {
-    src: '/suspects/male-1.jpg',
-    accentHex: '#2f5f8a',
-    filter: 'hue-rotate(205deg) saturate(0.95) contrast(1.2) brightness(1.12)',
-  },
-  {
-    src: '/suspects/male-2.jpg',
-    accentHex: '#a16b1f',
-    filter: 'hue-rotate(38deg) saturate(1.15) contrast(1.14) brightness(1.12)',
-  },
-  {
-    src: '/suspects/male-3.jpg',
-    accentHex: '#356f45',
-    filter: 'hue-rotate(128deg) saturate(0.9) contrast(1.18) brightness(1.08)',
-  },
-  {
-    src: '/suspects/male-4.jpg',
-    accentHex: '#7c5d3d',
-    filter: 'sepia(0.85) hue-rotate(-6deg) saturate(0.95) contrast(1.18) brightness(1.12)',
-  },
+const NOIR_PALETTES: Array<{ filter: string; accentHex: string }> = [
+  // Steel Blue / Midnight Rain
+  { filter: 'hue-rotate(205deg) saturate(0.95) contrast(1.2) brightness(1.12)', accentHex: '#244b6b' },
+  // Amber Brass
+  { filter: 'hue-rotate(38deg) saturate(1.15) contrast(1.14) brightness(1.12)', accentHex: '#8a5a19' },
+  // Banker's Lamp Emerald
+  { filter: 'hue-rotate(128deg) saturate(0.9) contrast(1.18) brightness(1.08)', accentHex: '#2c5a37' },
+  // Smoky Violet
+  { filter: 'hue-rotate(268deg) saturate(1.0) contrast(1.18) brightness(1.12)', accentHex: '#562b63' },
+  // Vintage Sepia / Warm Parchment
+  { filter: 'sepia(0.85) hue-rotate(-6deg) saturate(0.95) contrast(1.18) brightness(1.12)', accentHex: '#6e5235' },
+  // Deep Teal Noir
+  { filter: 'hue-rotate(168deg) saturate(0.95) contrast(1.2) brightness(1.1)', accentHex: '#1d5254' },
+  // Burnt Copper
+  { filter: 'hue-rotate(18deg) saturate(1.25) contrast(1.16) brightness(1.08)', accentHex: '#7c3618' },
+  // Classic Crimson Noir
+  { filter: 'hue-rotate(-4deg) saturate(1.05) contrast(1.16) brightness(1.08)', accentHex: '#6e1818' },
 ];
 
 // Matches backend/app/services/generator.py NAME_POOL (plus common fallbacks).
@@ -71,39 +74,58 @@ function hashString(input: string): number {
 }
 
 /**
- * Assigns each suspect a gender-matched pixel-art portrait with unique colors,
- * deterministic per (caseId, suspect_id, name).
+ * Assigns each suspect a gender-matched noir pixel-art portrait and a distinct
+ * color palette, deterministic per (caseId, suspect_id, name).
  */
 export function getSuspectPortraitMap(
   suspects: Suspect[],
   caseId: string,
 ): Map<string, PortraitStyle> {
   const result = new Map<string, PortraitStyle>();
-  const usedFemale = new Set<number>();
-  const usedMale = new Set<number>();
+  const femaleUseCount = new Array<number>(FEMALE_PORTRAITS.length).fill(0);
+  const maleUseCount = new Array<number>(MALE_PORTRAITS.length).fill(0);
+  const usedPalettes = new Set<number>();
 
   suspects.forEach((suspect, index) => {
     const gender = inferGender(suspect.name);
     const pool = gender === 'female' ? FEMALE_PORTRAITS : MALE_PORTRAITS;
-    const used = gender === 'female' ? usedFemale : usedMale;
+    const useCounts = gender === 'female' ? femaleUseCount : maleUseCount;
 
+    // Pick the least-used portrait (starting from a hashed offset) so faces
+    // stay diverse even when a hard case has 5+ suspects of the same gender.
+    const minCount = Math.min(...useCounts);
     const startIdx = hashString(`${caseId}:${suspect.suspect_id}:${suspect.name}`) % pool.length;
     let chosenIdx = startIdx;
     for (let offset = 0; offset < pool.length; offset++) {
       const candidate = (startIdx + offset) % pool.length;
-      if (!used.has(candidate)) {
+      if (useCounts[candidate] === minCount) {
         chosenIdx = candidate;
         break;
       }
     }
-    used.add(chosenIdx);
+    const repeatNumber = useCounts[chosenIdx];
+    useCounts[chosenIdx] += 1;
 
-    const picked = pool[chosenIdx];
+    // Guarantee a distinct color palette for every suspect (up to 8 suspects).
+    const paletteStart = hashString(`${caseId}:palette:${suspect.suspect_id}:${suspect.name}`) % NOIR_PALETTES.length;
+    let paletteIdx = paletteStart;
+    for (let offset = 0; offset < NOIR_PALETTES.length; offset++) {
+      const candidate = (paletteStart + offset) % NOIR_PALETTES.length;
+      if (!usedPalettes.has(candidate)) {
+        paletteIdx = candidate;
+        break;
+      }
+    }
+    usedPalettes.add(paletteIdx);
+
+    const palette = NOIR_PALETTES[paletteIdx];
     result.set(suspect.suspect_id, {
-      src: picked.src,
-      filter: picked.filter,
-      accentHex: picked.accentHex,
+      src: pool[chosenIdx],
+      filter: palette.filter,
+      accentHex: palette.accentHex,
       delaySec: (index * 0.55) % 3.8,
+      // Mirror repeated base portraits so 5th/6th same-gender suspects look distinct.
+      flipX: repeatNumber % 2 === 1,
     });
   });
 
@@ -121,10 +143,11 @@ export function SuspectPortrait({
   alt,
   className = 'h-20 w-20',
 }: SuspectPortraitProps) {
-  const imgStyle: CSSProperties = {
+  const imgStyle = {
     filter: portrait.filter,
     animationDelay: `${portrait.delaySec}s`,
-  };
+    '--portrait-flip': portrait.flipX ? -1 : 1,
+  } as CSSProperties;
 
   return (
     <div

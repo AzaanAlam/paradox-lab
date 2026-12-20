@@ -91,6 +91,7 @@ export function SuspectsTab({
             filter: 'none',
             accentHex: '#6b4028',
             delaySec: 0,
+            flipX: false,
           };
 
           return (
