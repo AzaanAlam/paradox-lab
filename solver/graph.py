@@ -7,9 +7,10 @@ Node types:
   - event
 
 Edge types:
-  - points_to   (clue -> suspect when clue links to suspect without ruling them out)
-  - contradicts (clue -> suspect when clue rules out suspect)
-  - present_at  (event -> place, or suspect -> place mentioned in a clue)
+  - points_to    (clue -> suspect when clue links to suspect without ruling them out)
+  - contradicts  (clue -> suspect when clue rules out suspect)
+  - present_at   (event -> place, or suspect -> place mentioned in a clue)
+  - linked_event (clue -> event when clue connects to a timeline event)
 """
 
 import json
@@ -22,6 +23,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from solver.rules import _extract_place_from_text, evaluate_rules
+from solver.structures import LinkedQueue
 
 
 class CaseGraph:
@@ -55,6 +57,83 @@ class CaseGraph:
         """Return list of (neighbor_id, edge_type) pairs for a node."""
         return list(self.adj.get(node_id, []))
 
+    def undirected_neighbors(self, node_id):
+        """Return all adjacent node IDs treating edges as undirected (for path finding)."""
+        neighbors = [dst for dst, _ in self.adj.get(node_id, [])]
+        for src, edges in self.adj.items():
+            for dst, _ in edges:
+                if dst == node_id and src not in neighbors:
+                    neighbors.append(src)
+        return neighbors
+
+    def shortest_path(self, start_id, target_id):
+        """Find shortest undirected path between two nodes using BFS + LinkedQueue."""
+        if start_id not in self.nodes or target_id not in self.nodes:
+            return []
+        if start_id == target_id:
+            return [start_id]
+
+        queue = LinkedQueue()
+        queue.enqueue([start_id])
+        visited = {start_id}
+
+        while not queue.is_empty():
+            path = queue.dequeue()
+            node = path[-1]
+            for nxt in self.undirected_neighbors(node):
+                if nxt == target_id:
+                    return path + [nxt]
+                if nxt not in visited:
+                    visited.add(nxt)
+                    queue.enqueue(path + [nxt])
+
+        return []
+
+    def degree_map(self):
+        """Return total (in + out) degree per node."""
+        deg = {node_id: 0 for node_id in self.nodes}
+        for src, edges in self.adj.items():
+            deg[src] = deg.get(src, 0) + len(edges)
+            for dst, _ in edges:
+                deg[dst] = deg.get(dst, 0) + 1
+        return deg
+
+    def to_dict(self):
+        """Serialize the graph for JSON API responses & React Flow rendering."""
+        deg = self.degree_map()
+        nodes = [
+            {
+                "id": node_id,
+                "type": info["type"],
+                "label": info["label"],
+                "degree": deg.get(node_id, 0),
+            }
+            for node_id, info in self.nodes.items()
+        ]
+        edges = []
+        for src, adj_list in self.adj.items():
+            for dst, edge_type in adj_list:
+                edges.append(
+                    {
+                        "id": f"{src}--{edge_type}-->{dst}",
+                        "source": src,
+                        "target": dst,
+                        "type": edge_type,
+                    }
+                )
+        return {
+            "nodes": nodes,
+            "edges": edges,
+            "stats": {
+                "node_count": len(nodes),
+                "edge_count": len(edges),
+                "by_type": {
+                    t: sum(1 for n in nodes if n["type"] == t)
+                    for t in ("suspect", "clue", "place", "event")
+                },
+            },
+        }
+
     def format_adjacency_list(self):
         """Return a clean, readable string of the graph's adjacency list."""
         lines = []
@@ -86,25 +165,32 @@ def build_case_graph(case):
 
     # 2. Add timeline event nodes and place nodes
     known_places = set()
+    event_ids = set()
     for event in timeline:
         event_id = event["event_id"]
+        event_ids.add(event_id)
         graph.add_node(event_id, "event", event.get("description", ""))
 
-        location = event.get("location", "").strip().lower()
+        location = (event.get("location") or "").strip().lower()
         if location:
             place_id = f"place:{location}"
             known_places.add(location)
             graph.add_node(place_id, "place", location)
             graph.add_edge(event_id, place_id, "present_at")
 
-    # 3. Add clue nodes and connect clues, suspects, and places
+    # 3. Add clue nodes and connect clues, suspects, events, and places
     for clue in clues:
         clue_id = clue["clue_id"]
         description = clue.get("description", "")
         graph.add_node(clue_id, "clue", description)
 
+        # Link clue -> timeline events
+        for event_id in clue.get("linked_event_ids") or []:
+            if event_id in event_ids:
+                graph.add_edge(clue_id, event_id, "linked_event")
+
         # Find any place mentioned in the clue (either explicit field or text)
-        clue_place = clue.get("location", "").strip().lower()
+        clue_place = (clue.get("location") or "").strip().lower()
         if not clue_place:
             clue_place = _extract_place_from_text(description) or ""
         if not clue_place:

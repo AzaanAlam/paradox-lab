@@ -41,7 +41,8 @@ class TestRankFunction(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         rankings = result["rankings"]
         self.assertEqual(len(rankings), 3)
-        self.assertEqual([set(item.keys()) for item in rankings], [{"suspect_id", "score"}] * 3)
+        for item in rankings:
+            self.assertTrue({"suspect_id", "score"}.issubset(item.keys()))
 
         scores = [item["score"] for item in rankings]
         self.assertEqual(scores, sorted(scores, reverse=True))

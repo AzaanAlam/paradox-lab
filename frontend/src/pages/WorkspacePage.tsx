@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react';
+import { redoWhatIf, runWhatIf, undoWhatIf } from '../api/caseApi';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
 import { MODE_LABELS } from '../components/IntroVideoPlayer';
+import { CaseFileTab } from '../components/tabs/CaseFileTab';
 import { ChartsTab } from '../components/tabs/ChartsTab';
 import { CluesTab } from '../components/tabs/CluesTab';
 import { EvidenceBoardTab } from '../components/tabs/EvidenceBoardTab';
 import { SolverTab } from '../components/tabs/SolverTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
-import type { AccusationResult, CaseData, GameMode } from '../types/case';
+import type {
+  AccusationResult,
+  CaseData,
+  GameMode,
+  HistoryResponse,
+  WhatIfResponse,
+} from '../types/case';
 
-type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver' | 'board' | 'charts';
+type WorkspaceTabId = 'case' | 'suspects' | 'clues' | 'timeline' | 'board' | 'solver' | 'charts';
 
 interface WorkspacePageProps {
   caseData: CaseData;
@@ -25,6 +33,70 @@ interface WorkspacePageProps {
   onAccuse: (suspectId: string) => void;
 }
 
+function RailIcon({ id }: { id: WorkspaceTabId }) {
+  const props = {
+    viewBox: '0 0 24 24',
+    className: 'h-5 w-5 shrink-0',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  };
+  switch (id) {
+    case 'case':
+      return (
+        <svg {...props}>
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        </svg>
+      );
+    case 'suspects':
+      return (
+        <svg {...props}>
+          <circle cx="10" cy="8" r="3.5" />
+          <path d="M4 19a6 6 0 0 1 12 0" />
+          <circle cx="18" cy="9" r="2" />
+        </svg>
+      );
+    case 'clues':
+      return (
+        <svg {...props}>
+          <circle cx="11" cy="11" r="6" />
+          <path d="m20 20-4.2-4.2" />
+        </svg>
+      );
+    case 'timeline':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 8v4l3 2" />
+        </svg>
+      );
+    case 'board':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="5" r="2.5" />
+          <circle cx="6" cy="18" r="2.5" />
+          <circle cx="18" cy="18" r="2.5" />
+          <path d="M10.7 7.1 7.2 15.8M13.3 7.1l3.5 8.7M8.5 18h7" />
+        </svg>
+      );
+    case 'solver':
+      return (
+        <svg {...props}>
+          <path d="M12 3v4M5 10l4 2M19 10l-4 2M12 13v8M7 21h10" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      );
+    case 'charts':
+      return (
+        <svg {...props}>
+          <path d="M4 20V10M10 20V4M16 20v-7M20 20H3" />
+        </svg>
+      );
+  }
+}
+
 export function WorkspacePage({
   caseData,
   mode,
@@ -38,56 +110,128 @@ export function WorkspacePage({
   accuseError,
   onAccuse,
 }: WorkspacePageProps) {
-  const [activeTab, setActiveTab] = useState<WorkspaceTabId>('timeline');
+  const [activeTab, setActiveTab] = useState<WorkspaceTabId>('case');
+  const [inspectedClues, setInspectedClues] = useState<string[]>([]);
+  const [disabledClueIds, setDisabledClueIds] = useState<string[]>([]);
+  const [whatIfResult, setWhatIfResult] = useState<WhatIfResponse | null>(null);
+  const [history, setHistory] = useState<HistoryResponse | null>(null);
+
+  useEffect(() => {
+    setInspectedClues([]);
+    setDisabledClueIds([]);
+    setWhatIfResult(null);
+    setHistory(null);
+    setActiveTab('case');
+  }, [caseData.case_id]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
         return;
       }
-      if (event.key === '1') setActiveTab('timeline');
-      if (event.key === '2') setActiveTab('clues');
-      if (event.key === '3') setActiveTab('suspects');
-      if (event.key === '4') setActiveTab('solver');
-      if (event.key === '5') setActiveTab('board');
-      if (event.key === '6') setActiveTab('charts');
+      const keyMap: Record<string, WorkspaceTabId> = {
+        '1': 'case',
+        '2': 'suspects',
+        '3': 'clues',
+        '4': 'timeline',
+        '5': 'board',
+        '6': 'solver',
+        '7': 'charts',
+      };
+      if (keyMap[event.key]) setActiveTab(keyMap[event.key]);
     };
-
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const tabs: { id: WorkspaceTabId; keyHint: string; label: string; count?: number }[] = [
-    { id: 'timeline', keyHint: '1', label: 'Timeline', count: caseData.timeline.length },
-    { id: 'clues', keyHint: '2', label: 'Clues', count: caseData.clues.length },
-    { id: 'suspects', keyHint: '3', label: 'Suspects', count: caseData.suspects.length },
-    { id: 'solver', keyHint: '4', label: 'Solver' },
+  const handleToggleDisableClue = async (clueId: string) => {
+    const nextDisabled = disabledClueIds.includes(clueId)
+      ? disabledClueIds.filter((id) => id !== clueId)
+      : [...disabledClueIds, clueId];
+    setDisabledClueIds(nextDisabled);
+    try {
+      const res = await runWhatIf(caseData.case_id, nextDisabled, 'dfs', false);
+      setWhatIfResult(res);
+      setHistory(res.history);
+    } catch {
+      // Keep local toggle even if API fails briefly.
+    }
+  };
+
+  const handleUndo = async () => {
+    try {
+      const h = await undoWhatIf(caseData.case_id);
+      setHistory(h);
+      const ids = h.current?.disabled_clue_ids ?? [];
+      setDisabledClueIds(ids);
+      const res = await runWhatIf(caseData.case_id, ids, 'dfs', false);
+      setWhatIfResult(res);
+    } catch {
+      // Ignore transient errors.
+    }
+  };
+
+  const handleRedo = async () => {
+    try {
+      const h = await redoWhatIf(caseData.case_id);
+      setHistory(h);
+      const ids = h.current?.disabled_clue_ids ?? [];
+      setDisabledClueIds(ids);
+      const res = await runWhatIf(caseData.case_id, ids, 'dfs', false);
+      setWhatIfResult(res);
+    } catch {
+      // Ignore transient errors.
+    }
+  };
+
+  const handleInspectClue = (clueId: string) => {
+    setInspectedClues((prev) => (prev.includes(clueId) ? prev : [...prev, clueId]));
+  };
+
+  const tabs: Array<{ id: WorkspaceTabId; keyHint: string; label: string; count?: number }> = [
+    { id: 'case', keyHint: '1', label: 'Case File' },
+    { id: 'suspects', keyHint: '2', label: 'Suspects', count: caseData.suspects.length },
+    { id: 'clues', keyHint: '3', label: 'Clues', count: caseData.clues.length },
+    { id: 'timeline', keyHint: '4', label: 'Timeline', count: caseData.timeline.length },
     { id: 'board', keyHint: '5', label: 'Board' },
-    { id: 'charts', keyHint: '6', label: 'Charts' },
+    { id: 'solver', keyHint: '6', label: 'AI Lab' },
+    { id: 'charts', keyHint: '7', label: 'Metrics' },
   ];
 
   return (
-    <div className="relative min-h-screen px-4 py-5 text-parchment-200 sm:px-8">
-      <header className="wood-hud relative z-10 mx-auto max-w-5xl px-5 py-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+    <div className="relative min-h-screen overflow-x-hidden px-3 py-4 text-parchment-200 sm:px-6">
+      {/* Subtle desk backdrop linking visually to the Landing Page */}
+      <img
+        src="/landing-scene.jpg"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pixelated-art pointer-events-none fixed inset-0 h-full w-full object-cover opacity-25 blur-[1px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#140d0a]/80 via-[#1a110c]/88 to-[#110a07]/95"
+      />
+
+      {/* Top Wood Header Bar */}
+      <header className="wood-hud relative z-10 mx-auto max-w-6xl px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackHome}
-              className="border-2 border-espresso-950 bg-wood-400 px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn transition hover:brightness-110 active:translate-y-px"
+              className="border-2 border-espresso-950 bg-wood-400 px-3 py-1 font-pixel text-xs font-bold uppercase tracking-wider text-parchment-100 shadow-brassBtn hover:brightness-110"
             >
-              &lt; Desk
+              ‹ Desk
             </button>
-
             <MagnifyingGlassBadge />
-
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-lg font-black tracking-tight text-parchment-100 sm:text-xl">
+                <h1 className="font-pixel text-lg font-bold leading-tight text-parchment-100 sm:text-xl">
                   {caseData.title}
                 </h1>
                 <span className="border border-brass-500/60 bg-espresso-900 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-brass-300">
-                  FILE // {caseData.case_id}
+                  FILE // {caseData.case_id} · Keys [1–7]
                 </span>
                 {mode && (
                   <span className="border border-crimson-500/70 bg-crimson-900/50 px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-parchment-100">
@@ -123,53 +267,44 @@ export function WorkspacePage({
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-5xl py-7">
+      {/* Main Notebook + Vertical Left Icon Rail (Screenshot 2 inspired) */}
+      <main className="relative z-10 mx-auto mt-5 max-w-6xl">
         {error && (
-          <div
-            role="alert"
-            className="mb-6 border-2 border-crimson-500 bg-crimson-900/40 px-4 py-3 font-mono text-xs text-parchment-100"
-          >
+          <div role="alert" className="mb-4 border-2 border-rose-500 bg-rose-950/70 px-4 py-2 font-mono text-xs text-rose-100">
             [ERROR] {error}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div
+        <div className="grid gap-4 lg:grid-cols-[172px_1fr]">
+          {/* Vertical Icon Tab Rail */}
+          <nav
             role="tablist"
-            aria-label="Case workspace sections"
-            className="inline-flex flex-wrap gap-2 border-2 border-wood-500 bg-espresso-800 p-1.5 shadow-dossier"
+            aria-label="Case sections"
+            className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
           >
             {tabs.map((tab) => {
-              const isSelected = activeTab === tab.id;
+              const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
-                  aria-selected={isSelected}
+                  aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 border-2 px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
-                    isSelected
-                      ? 'border-brass-300/70 bg-gradient-to-b from-brass-400 to-brass-700 font-black text-espresso-950 shadow-brassBtn'
-                      : 'border-transparent font-bold text-parchment-300 hover:bg-espresso-700 hover:text-parchment-100'
+                  className={`rail-tab flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 text-left font-pixel text-sm font-bold ${
+                    active
+                      ? 'pixel-btn-purple text-white'
+                      : 'bg-[#3c3430] text-parchment-200 hover:bg-[#4d423d]'
                   }`}
                 >
-                  <span
-                    className={`px-1.5 py-0.5 text-[10px] ${
-                      isSelected
-                        ? 'bg-espresso-950/20 font-black text-espresso-950'
-                        : 'border border-wood-500 bg-espresso-900 text-brass-300'
-                    }`}
-                  >
-                    {tab.keyHint}
+                  <span className="flex items-center gap-2">
+                    <RailIcon id={tab.id} />
+                    <span>{tab.label}</span>
                   </span>
-                  <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] ${
-                        isSelected
-                          ? 'bg-espresso-950/20 font-black text-espresso-950'
-                          : 'bg-espresso-900 text-parchment-300'
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                        active ? 'bg-black/25 text-white' : 'bg-black/30 text-brass-300'
                       }`}
                     >
                       {tab.count}
@@ -178,39 +313,59 @@ export function WorkspacePage({
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          <span className="hidden font-mono text-[11px] uppercase tracking-wider text-parchment-300/75 sm:inline">
-            Keys [1-6] Switch Tabs
-          </span>
+          {/* Leather-bound Open Notebook Frame */}
+          <section className="notebook-cover min-w-0 p-2.5 sm:p-3.5" aria-live="polite">
+            {activeTab === 'case' && (
+              <CaseFileTab
+                caseData={caseData}
+                inspectedClueCount={inspectedClues.length}
+                disabledClueCount={disabledClueIds.length}
+                onNavigate={(t) => setActiveTab(t)}
+              />
+            )}
+            {activeTab === 'suspects' && (
+              <SuspectsTab
+                caseId={caseData.case_id}
+                suspects={caseData.suspects}
+                clues={caseData.clues}
+                accusationResult={accusationResult}
+                isAccusing={isAccusing}
+                accuseError={accuseError}
+                onAccuse={onAccuse}
+              />
+            )}
+            {activeTab === 'clues' && (
+              <CluesTab
+                clues={caseData.clues}
+                suspects={caseData.suspects}
+                timeline={caseData.timeline}
+                disabledClueIds={disabledClueIds}
+                onToggleDisableClue={(id) => void handleToggleDisableClue(id)}
+                onInspectClue={handleInspectClue}
+                onOpenSuspects={() => setActiveTab('suspects')}
+                onOpenTimeline={() => setActiveTab('timeline')}
+              />
+            )}
+            {activeTab === 'timeline' && <TimelineTab events={caseData.timeline} />}
+            {activeTab === 'board' && (
+              <EvidenceBoardTab
+                caseData={caseData}
+                disabledClueIds={disabledClueIds}
+                whatIfResult={whatIfResult}
+                history={history}
+                onToggleDisableClue={(id) => void handleToggleDisableClue(id)}
+                onUndo={() => void handleUndo()}
+                onRedo={() => void handleRedo()}
+              />
+            )}
+            {activeTab === 'solver' && (
+              <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
+            )}
+            {activeTab === 'charts' && <ChartsTab caseId={caseData.case_id} />}
+          </section>
         </div>
-
-        <section className="mt-6" aria-live="polite">
-          {activeTab === 'suspects' && (
-            <SuspectsTab
-              caseId={caseData.case_id}
-              suspects={caseData.suspects}
-              clues={caseData.clues}
-              accusationResult={accusationResult}
-              isAccusing={isAccusing}
-              accuseError={accuseError}
-              onAccuse={onAccuse}
-            />
-          )}
-          {activeTab === 'clues' && (
-            <CluesTab
-              clues={caseData.clues}
-              suspects={caseData.suspects}
-              onOpenSuspects={() => setActiveTab('suspects')}
-            />
-          )}
-          {activeTab === 'timeline' && <TimelineTab events={caseData.timeline} />}
-          {activeTab === 'solver' && (
-            <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
-          )}
-          {activeTab === 'board' && <EvidenceBoardTab caseData={caseData} />}
-          {activeTab === 'charts' && <ChartsTab caseId={caseData.case_id} />}
-        </section>
       </main>
     </div>
   );

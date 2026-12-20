@@ -15,14 +15,29 @@ class Suspect(BaseModel):
 
     suspect_id: str
     name: str
+    role: str | None = None
+    motive: str | None = None
+    relationship: str | None = None
+    motive_strength: float | None = None
+    opportunity_score: float | None = None
+    relationship_closeness: float | None = None
+    has_access: bool | None = None
+    alibi_reliability: float | None = None
 
 
 class Clue(BaseModel):
-    """A clue that may link one or more suspects to the crime."""
+    """A clue that may link one or more suspects and timeline events."""
 
     clue_id: str
     description: str
     linked_suspect_ids: list[str]
+    source: str | None = None
+    reliability: str | None = None
+    reliability_score: float | None = None
+    linked_event_ids: list[str] = []
+    type: str | None = None
+    time: str | None = None
+    location: str | None = None
 
 
 class TimelineEvent(BaseModel):
@@ -115,6 +130,38 @@ class TheoryRequest(BaseModel):
     """Body for testing a theory: which suspect the player wants to reason about."""
 
     suspect_id: str
+    linked_clue_ids: list[str] | None = None
+
+
+class TheoryClueCheck(BaseModel):
+    """Per-clue evaluation against a player's proposed suspect."""
+
+    clue_id: str
+    description: str
+    consistent: bool
+    rule: str | None = None
+    reason: str | None = None
+    reliability: str | None = None
+
+
+class TheoryResult(BaseModel):
+    """Result of testing a player's suspect theory without revealing the culprit."""
+
+    suspect_id: str
+    suspect_name: str
+    verdict: str  # "consistent" | "contradicted"
+    consistent_clues: list[TheoryClueCheck]
+    contradicting_clues: list[TheoryClueCheck]
+    status: str
+    trace: list[dict]
+
+
+class WhatIfRequest(BaseModel):
+    """Body for What-If analysis: one or more clues marked unreliable."""
+
+    disabled_clue_ids: list[str]
+    algorithm: str = "dfs"
+    find_first: bool = False
 
 
 class SolverTraceResult(BaseModel):
@@ -157,25 +204,34 @@ class FullSolverResult(BaseModel):
     trace: list[dict]
     runtime_ms: float | None = None
     algorithm: str | None = None
+    max_frontier: int | None = None
+    search_tree: dict | None = None
+    find_first: bool | None = None
 
 
 class SolverCompareRow(BaseModel):
-    """One row in the DFS vs BFS comparison table."""
+    """One row in the algorithm comparison table."""
 
     algorithm: str
+    key: str | None = None
     status: str
     solutions: list[str]
     states_explored: int
+    max_frontier: int | None = None
+    trace_steps: int | None = None
     runtime_ms: float
 
 
 class SolverCompareResult(BaseModel):
-    """Full output of solver.compare_dfs_bfs() for the AI Lab."""
+    """Full output of solver comparison for the AI Lab."""
 
     rows: list[SolverCompareRow]
     table: str
     dfs_result: dict
     bfs_result: dict
+    best_first_result: dict | None = None
+    astar_result: dict | None = None
+    mode: str | None = None
 
 
 class MlRankingEntry(BaseModel):
@@ -183,6 +239,7 @@ class MlRankingEntry(BaseModel):
 
     suspect_id: str
     score: float
+    top_factors: list[dict] | None = None
 
 
 class MlRankingResult(BaseModel):
@@ -190,6 +247,31 @@ class MlRankingResult(BaseModel):
 
     status: str
     rankings: list[MlRankingEntry]
+
+
+class MlVsLogicEntry(BaseModel):
+    """Side-by-side comparison of ML suspicion score and Logic Solver verdict."""
+
+    suspect_id: str
+    name: str
+    ml_rank: int
+    ml_score: float
+    logic_verdict: str  # "consistent" | "rejected"
+    rejection_reason: str | None = None
+    rejection_clue_id: str | None = None
+    disagrees_with_top: bool = False
+
+
+class MlVsLogicResult(BaseModel):
+    """Full ML vs Logic Solver comparison for a case."""
+
+    ml_status: str
+    solver_status: str
+    top_ml_suspect_id: str | None = None
+    top_ml_rejected: bool = False
+    has_disagreement: bool = False
+    summary: str
+    entries: list[MlVsLogicEntry]
 
 
 def to_public_case(case: Case) -> PublicCase:

@@ -339,10 +339,12 @@ class TestWhatIf(unittest.TestCase):
 class TestBenchmarks(unittest.TestCase):
     def test_benchmarks_run_and_docs_exist(self):
         rows, table = run_all_benchmarks(n=200)
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 5)
         self.assertIn("Stack vs list", table)
-        self.assertIn("Queue vs collections.deque", table)
+        self.assertIn("Queue (list) vs collections.deque", table)
+        self.assertIn("LinkedQueue (O(1)) vs deque", table)
         self.assertIn("HashTable vs dict", table)
+        self.assertIn("MinHeap vs heapq", table)
 
         docs_file = REPO_ROOT / "docs" / "benchmarks.md"
         self.assertTrue(docs_file.exists())
