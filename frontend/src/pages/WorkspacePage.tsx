@@ -165,7 +165,11 @@ export function WorkspacePage({
             />
           )}
           {activeTab === 'clues' && (
-            <CluesTab clues={caseData.clues} suspects={caseData.suspects} />
+            <CluesTab
+              clues={caseData.clues}
+              suspects={caseData.suspects}
+              onOpenSuspects={() => setActiveTab('suspects')}
+            />
           )}
           {activeTab === 'timeline' && <TimelineTab events={caseData.timeline} />}
         </section>

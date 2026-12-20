@@ -7,6 +7,8 @@ export interface Clue {
   clue_id: string;
   description: string;
   linked_suspect_ids: string[];
+  source?: string;
+  reliability?: string;
 }
 
 export interface TimelineEvent {
