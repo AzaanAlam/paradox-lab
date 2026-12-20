@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
 import { CluesTab } from '../components/tabs/CluesTab';
+import { EvidenceBoardTab } from '../components/tabs/EvidenceBoardTab';
 import { SolverTab } from '../components/tabs/SolverTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
 import type { AccusationResult, CaseData } from '../types/case';
 
-type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver';
+type WorkspaceTabId = 'suspects' | 'clues' | 'timeline' | 'solver' | 'board';
 
 interface WorkspacePageProps {
   caseData: CaseData;
@@ -42,6 +43,7 @@ export function WorkspacePage({
       if (event.key === '2') setActiveTab('clues');
       if (event.key === '3') setActiveTab('timeline');
       if (event.key === '4') setActiveTab('solver');
+      if (event.key === '5') setActiveTab('board');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -53,6 +55,7 @@ export function WorkspacePage({
     { id: 'clues', keyHint: '2', label: 'Clues', count: caseData.clues.length },
     { id: 'timeline', keyHint: '3', label: 'Timeline', count: caseData.timeline.length },
     { id: 'solver', keyHint: '4', label: 'Solver' },
+    { id: 'board', keyHint: '5', label: 'Board' },
   ];
 
   return (
@@ -154,7 +157,7 @@ export function WorkspacePage({
           </div>
 
           <span className="hidden font-mono text-[11px] uppercase tracking-wider text-parchment-300/75 sm:inline">
-            Keys [1-4] Switch Tabs
+            Keys [1-5] Switch Tabs
           </span>
         </div>
 
@@ -180,6 +183,7 @@ export function WorkspacePage({
           {activeTab === 'solver' && (
             <SolverTab caseId={caseData.case_id} suspects={caseData.suspects} />
           )}
+          {activeTab === 'board' && <EvidenceBoardTab caseData={caseData} />}
         </section>
       </main>
     </div>
