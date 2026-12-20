@@ -95,6 +95,21 @@ class SolverTraceResult(BaseModel):
     trace: list[dict]
 
 
+class FullSolverResult(BaseModel):
+    """The full, unsanitized solver result for the AI Lab.
+
+    Unlike SolverTraceResult, this includes `candidate_solutions` (the answer)
+    and the complete trace with `accept` steps. The frontend gates it behind an
+    explicit "reveals the answer" warning.
+    """
+
+    status: str
+    candidate_solutions: list[str]
+    states_explored: int
+    trace: list[dict]
+    runtime_ms: float | None = None
+
+
 def to_public_case(case: Case) -> PublicCase:
     """Convert a full Case into a PublicCase, dropping the solution field."""
     return PublicCase(

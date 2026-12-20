@@ -97,3 +97,31 @@ def test_solver_endpoints_do_not_leak_solution():
         # The trace never reveals the culprit via an "accept" step.
         for step in body["trace"]:
             assert step.get("action") != "accept"
+
+
+def test_solver_trace_full_returns_answer_and_full_trace():
+    response = client.get("/cases/case_001/solver-trace-full")
+    assert response.status_code == 200
+
+    body = response.json()
+    assert body["status"] == "unique"
+    assert body["candidate_solutions"] == ["s2"]
+    assert isinstance(body["states_explored"], int)
+
+    actions = [step["action"] for step in body["trace"]]
+    assert "accept" in actions
+    assert "reject" in actions
+    assert "backtrack" in actions
+
+
+def test_solver_trace_full_unknown_case_returns_404():
+    response = client.get("/cases/nope/solver-trace-full")
+    assert response.status_code == 404
+
+
+def test_cors_allows_vite_dev_server_origins():
+    # The Vite dev server (localhost:5173 / 127.0.0.1:5173) must be allowed.
+    for origin in ["http://localhost:5173", "http://127.0.0.1:5173"]:
+        response = client.get("/health", headers={"Origin": origin})
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin

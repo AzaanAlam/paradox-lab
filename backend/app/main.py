@@ -10,14 +10,17 @@ Routes:
 
 import json
 import sys
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.schemas import (
     AccusationRequest,
     AccusationResult,
     Case,
+    FullSolverResult,
     PublicCase,
     SolverTraceResult,
     TheoryRequest,
@@ -37,6 +40,16 @@ if str(REPO_ROOT) not in sys.path:
 from solver.solver import solve  # noqa: E402
 
 app = FastAPI(title="Paradox Lab API")
+
+# The Vite dev server runs on :5173, a different origin from this API. Browsers
+# block cross-origin responses unless the server echoes these CORS headers, so
+# we allow the two localhost spellings the dev server can be reached on.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 def _load_case(case_id: str) -> Case:
@@ -114,3 +127,23 @@ def solver_trace(case_id: str) -> SolverTraceResult:
     case = _load_case(case_id)
     result = solve(case.model_dump())
     return SolverTraceResult(**_sanitize_trace(result))
+
+
+@app.get("/cases/{case_id}/solver-trace-full", response_model=FullSolverResult)
+def solver_trace_full(case_id: str) -> FullSolverResult:
+    """Return the full solver result, including candidate_solutions and accept steps.
+
+    This reveals the answer, so the frontend only calls it after the player
+    explicitly runs the AI Lab solver (which warns that the answer is revealed).
+    """
+    case = _load_case(case_id)
+    start = time.perf_counter()
+    result = solve(case.model_dump())
+    runtime_ms = round((time.perf_counter() - start) * 1000, 4)
+    return FullSolverResult(
+        status=result["status"],
+        candidate_solutions=result["candidate_solutions"],
+        states_explored=result["states_explored"],
+        trace=result["trace"],
+        runtime_ms=runtime_ms,
+    )
