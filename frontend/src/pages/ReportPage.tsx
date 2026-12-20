@@ -49,8 +49,17 @@ export function ReportPage({
   const formatSuspect = (id: string) => `${nameById.get(id) ?? id} (${id})`;
 
   const culpritId = accusationResult.culprit_id;
-  const keyClues = caseData.clues.filter((clue) => clue.linked_suspect_ids.includes(culpritId));
-  const otherClues = caseData.clues.filter((clue) => !clue.linked_suspect_ids.includes(culpritId));
+  const effectiveAccusedId = accusationResult.accused_id ?? accusedSuspectId;
+  const culpritLabel = accusationResult.culprit_name
+    ? `${accusationResult.culprit_name} (${culpritId})`
+    : formatSuspect(culpritId);
+
+  // Prefer key_clues returned by POST /cases/{id}/accuse; fall back to linked clues.
+  const keyClues =
+    accusationResult.key_clues ??
+    caseData.clues.filter((clue) => clue.linked_suspect_ids.includes(culpritId));
+  const keyClueIds = new Set(keyClues.map((clue) => clue.clue_id));
+  const otherClues = caseData.clues.filter((clue) => !keyClueIds.has(clue.clue_id));
 
   return (
     <div className="relative min-h-screen px-4 py-5 text-parchment-200 sm:px-8">
@@ -110,11 +119,19 @@ export function ReportPage({
             {accusationResult.correct ? 'Case Solved — Correct Accusation' : 'Wrong Accusation'}
           </p>
           <h2 className="mt-2 text-2xl font-black text-parchment-100">
-            Actual Culprit: {formatSuspect(culpritId)}
+            Actual Culprit: {culpritLabel}
           </h2>
-          {accusedSuspectId && (
+          {effectiveAccusedId && (
             <p className="mt-1 font-mono text-sm text-parchment-200">
-              Your accusation: <strong>{formatSuspect(accusedSuspectId)}</strong>
+              Your accusation: <strong>{formatSuspect(effectiveAccusedId)}</strong>
+            </p>
+          )}
+          {accusationResult.explanation && (
+            <p className="mt-2 text-sm text-parchment-100/90">{accusationResult.explanation}</p>
+          )}
+          {accusationResult.solver_status && (
+            <p className="mt-2 font-mono text-xs uppercase tracking-wider text-parchment-200/80">
+              Solver status: <strong>{accusationResult.solver_status}</strong>
             </p>
           )}
         </section>
