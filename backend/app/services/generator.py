@@ -1,4 +1,9 @@
-"""Procedural case generator for Paradox Lab (theft template).
+"""Procedural case generator for Paradox Lab.
+
+Supports three templates:
+- `theft`
+- `missing_person`
+- `murder`
 
 Produces a case dict whose field names match shared/example_case.json exactly:
 
@@ -8,17 +13,14 @@ Produces a case dict whose field names match shared/example_case.json exactly:
       "suspects": [{"suspect_id", "name"}, ...],
       "clues": [{"clue_id", "description", "linked_suspect_ids"}, ...],
       "timeline": [{"event_id", "time", "description", "location"}, ...],
-      "solution": {"culprit_id": str}
+      "solution": {"culprit_id": str, "explanation": str}
     }
 
-Only the theft template is implemented. The clues are text-only (no `type`
-field) so the existing rules in solver/rules.py can deduce the culprit using
-the same text patterns as the shipped example case.
+Clues are text-only (no `type` field) so the existing rules in solver/rules.py
+can deduce the culprit using the same text patterns as the shipped fixture.
 
-Difficulty controls the number of suspects, the number of clues, and how many
-misleading (red herring) clues are mixed in. Every extra clue is chosen so it
-never changes the solution: innocents only get alibis (which rule them out) and
-the culprit only gets evidence placing them at the scene.
+Difficulty controls suspect count, clue count, and how many misleading
+(red herring) clues are mixed in without changing the unique solution.
 """
 
 import random
@@ -49,10 +51,58 @@ DIFFICULTY_SETTINGS = {
     },
 }
 
-# Story ingredient pools. Scenes are where the crime happens; alibi places are
-# everywhere else, so a suspect "at the cafe" can never also be "at the museum".
-THEFT_ITEMS = ["diamond", "painting", "watch", "necklace", "artifact", "gem"]
-SCENES = ["museum", "gallery", "vault", "bank", "estate", "jewelry store"]
+# Story pools per mystery template. Every template keeps its scenes distinct
+# from ALIBI_PLACES so an innocent suspect's alibi always contradicts the scene.
+TEMPLATE_CONFIGS = {
+    "theft": {
+        "subjects": ["diamond", "painting", "watch", "necklace", "artifact", "gem"],
+        "scenes": ["museum", "gallery", "vault", "bank", "estate", "jewelry store"],
+        "title": lambda subject, _scene: f"The Missing {subject.capitalize()}",
+        "event": lambda subject: f"{subject.capitalize()} stolen",
+        "followup": "Alarm raised",
+        "culprit_clues": [
+            lambda name, scene, _subject, t: f"{name} was seen at the {scene} at {t}",
+            lambda name, scene, _subject, _t: f"{name}'s fingerprints were found at the {scene}",
+        ],
+        "explanation": lambda name, scene, subject: (
+            f"{name} lacked a valid alibi and physical evidence tied them to the {scene} "
+            f"where the {subject} was stolen."
+        ),
+    },
+    "missing_person": {
+        "subjects": ["curator", "journalist", "heir", "professor", "diplomat", "archivist"],
+        "scenes": ["station", "harbor", "hotel", "campus", "warehouse", "pier"],
+        "title": lambda subject, _scene: f"Missing {subject.capitalize()}",
+        "event": lambda subject: f"{subject.capitalize()} reported missing",
+        "followup": "Security footage checked",
+        "culprit_clues": [
+            lambda name, scene, subject, t: f"{name} was seen meeting the {subject} at the {scene} at {t}",
+            lambda name, scene, subject, _t: f"{name} dropped the {subject}'s pass at the {scene}",
+        ],
+        "explanation": lambda name, scene, subject: (
+            f"All other suspects had verified alibis, while evidence placed {name} with the "
+            f"{subject} at the {scene}."
+        ),
+    },
+    "murder": {
+        "subjects": ["collector", "baron", "director", "judge", "senator", "broker"],
+        "scenes": ["study", "mansion", "ballroom", "conservatory", "penthouse", "cabin"],
+        "title": lambda _subject, scene: f"Murder in the {scene.capitalize()}",
+        "event": lambda subject: f"{subject.capitalize()} found dead",
+        "followup": "Body discovered",
+        "culprit_clues": [
+            lambda name, scene, _subject, t: f"{name} was seen fleeing the {scene} at {t}",
+            lambda name, scene, _subject, _t: f"{name}'s weapon was found at the {scene}",
+        ],
+        "explanation": lambda name, scene, subject: (
+            f"Every innocent suspect was cleared by alibis, leaving {name} tied to the "
+            f"{subject}'s murder at the {scene}."
+        ),
+    },
+}
+
+SUPPORTED_TEMPLATES = tuple(TEMPLATE_CONFIGS.keys())
+
 ALIBI_PLACES = [
     "cafe", "gym", "library", "restaurant", "theater", "park", "office",
     "airport", "hospital", "stadium",
@@ -74,7 +124,7 @@ def _make_suspects(rng, count):
     return [{"suspect_id": f"s{i + 1}", "name": name} for i, name in enumerate(names)]
 
 
-def _make_timeline(rng, scene, item, tight):
+def _make_timeline(config, scene, subject, tight):
     """Build the crime timeline.
 
     For "tight" levels a second event a few minutes later (same scene) is added
@@ -85,7 +135,7 @@ def _make_timeline(rng, scene, item, tight):
         {
             "event_id": "e1",
             "time": CRIME_TIME,
-            "description": f"{item.capitalize()} stolen",
+            "description": config["event"](subject),
             "location": scene,
         }
     ]
@@ -94,20 +144,17 @@ def _make_timeline(rng, scene, item, tight):
             {
                 "event_id": "e2",
                 "time": "21:05",
-                "description": "Alarm raised",
+                "description": config["followup"],
                 "location": scene,
             }
         )
     return timeline
 
 
-def _culprit_clue(rng, scene, culprit_name):
+def _culprit_clue(rng, config, scene, subject, culprit_name):
     """A clue placing the culprit at the scene (always survives the rules)."""
-    templates = [
-        f"{culprit_name} was seen at the {scene} at {CRIME_TIME_TEXT}",
-        f"{culprit_name}'s fingerprints were found at the {scene}",
-    ]
-    return rng.choice(templates)
+    builder = rng.choice(config["culprit_clues"])
+    return builder(culprit_name, scene, subject, CRIME_TIME_TEXT)
 
 
 def _alibi_clue(rng, scene, name):
@@ -122,12 +169,7 @@ def _alibi_clue(rng, scene, name):
 
 
 def _misleading_clue(rng, scene, name):
-    """A believable red herring that does NOT change the solution.
-
-    These make an innocent look suspicious (near the scene earlier, or odd
-    behaviour) but never rule out the culprit and never clear the innocent,
-    whose real alibi still rules them out.
-    """
+    """A believable red herring that does NOT change the solution."""
     templates = [
         f"{name} was seen near the {scene} at 8pm",
         f"{name} bought gloves the day before",
@@ -137,16 +179,19 @@ def _misleading_clue(rng, scene, name):
 
 
 def generate_case(template="theft", difficulty="easy", seed=None):
-    """Generate a solvable theft case at the requested difficulty.
+    """Generate a solvable case for the requested template and difficulty.
 
     The same `seed` always produces the same case. The culprit is chosen at
-    random and stored only in `solution.culprit_id` (never in the clue text).
+    random and stored only in `solution.culprit_id` (never in public clue text).
     """
-    if template != "theft":
-        raise ValueError(f"Unsupported template: {template!r} (only 'theft' is implemented)")
+    if template not in TEMPLATE_CONFIGS:
+        raise ValueError(
+            f"Unsupported template: {template!r} (expected one of {SUPPORTED_TEMPLATES})"
+        )
     if difficulty not in DIFFICULTY_SETTINGS:
         raise ValueError(f"Unsupported difficulty: {difficulty!r}")
 
+    config = TEMPLATE_CONFIGS[template]
     settings = DIFFICULTY_SETTINGS[difficulty]
     rng = random.Random(seed)
 
@@ -155,11 +200,12 @@ def generate_case(template="theft", difficulty="easy", seed=None):
     suspects = _make_suspects(rng, suspect_count)
     culprit = rng.choice(suspects)
     culprit_id = culprit["suspect_id"]
+    culprit_name = culprit["name"]
 
     # 2. Timeline (crime event + optional tighter second event).
-    scene = rng.choice(SCENES)
-    item = rng.choice(THEFT_ITEMS)
-    timeline = _make_timeline(rng, scene, item, settings["tight_timeline"])
+    scene = rng.choice(config["scenes"])
+    subject = rng.choice(config["subjects"])
+    timeline = _make_timeline(config, scene, subject, settings["tight_timeline"])
 
     # 3. Base clues: one per suspect (culprit at the scene, innocents alibied).
     clues = []
@@ -179,7 +225,7 @@ def generate_case(template="theft", difficulty="easy", seed=None):
     innocents = [s for s in suspects if s["suspect_id"] != culprit_id]
     for suspect in suspects:
         if suspect["suspect_id"] == culprit_id:
-            add_clue(_culprit_clue(rng, scene, suspect["name"]), [culprit_id])
+            add_clue(_culprit_clue(rng, config, scene, subject, culprit_name), [culprit_id])
         else:
             add_clue(_alibi_clue(rng, scene, suspect["name"]), [suspect["suspect_id"]])
 
@@ -189,9 +235,7 @@ def generate_case(template="theft", difficulty="easy", seed=None):
         innocent = rng.choice(innocents)
         add_clue(_misleading_clue(rng, scene, innocent["name"]), [innocent["suspect_id"]])
 
-    # 5. Corroborating clues to reach the target clue count. These reinforce
-    #    the existing conclusion (more alibi for innocents, more evidence for
-    #    the culprit) so the solution stays unique.
+    # 5. Corroborating clues to reach the target clue count.
     target_clues = rng.randint(*settings["clues"])
     extra_needed = max(0, target_clues - len(clues))
     for _ in range(extra_needed):
@@ -199,14 +243,16 @@ def generate_case(template="theft", difficulty="easy", seed=None):
             innocent = rng.choice(innocents)
             add_clue(_alibi_clue(rng, scene, innocent["name"]), [innocent["suspect_id"]])
         else:
-            culprit_name = next(s["name"] for s in suspects if s["suspect_id"] == culprit_id)
-            add_clue(_culprit_clue(rng, scene, culprit_name), [culprit_id])
+            add_clue(_culprit_clue(rng, config, scene, subject, culprit_name), [culprit_id])
 
     return {
-        "case_id": f"case_theft_{seed if seed is not None else rng.randrange(1000, 10000)}",
-        "title": f"The Missing {item.capitalize()}",
+        "case_id": f"case_{template}_{seed if seed is not None else rng.randrange(1000, 10000)}",
+        "title": config["title"](subject, scene),
         "suspects": suspects,
         "clues": clues,
         "timeline": timeline,
-        "solution": {"culprit_id": culprit_id},
+        "solution": {
+            "culprit_id": culprit_id,
+            "explanation": config["explanation"](culprit_name, scene, subject),
+        },
     }

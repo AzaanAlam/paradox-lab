@@ -87,7 +87,7 @@ def test_accuse_right_and_wrong_suspect():
 
 
 def test_unknown_template_and_difficulty_return_400():
-    assert client.post("/cases", json={"template": "murder", "difficulty": "easy"}).status_code == 400
+    assert client.post("/cases", json={"template": "sabotage", "difficulty": "easy"}).status_code == 400
     assert client.post("/cases", json={"template": "theft", "difficulty": "insane"}).status_code == 400
 
 

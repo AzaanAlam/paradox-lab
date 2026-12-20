@@ -20,15 +20,29 @@ export function App() {
     setAccuseError(null);
   };
 
-  const handleNewCase = async () => {
+  const handleNewCase = async (template: string, difficulty: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const loadedCase = await createNewCase();
+      const loadedCase = await createNewCase(template, difficulty);
       setActiveCase(loadedCase);
       clearAccusation();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load case data.');
+      setError(err instanceof Error ? err.message : 'Failed to create case.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOpenCase = async (caseId: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const loadedCase = await fetchCase(caseId);
+      setActiveCase(loadedCase);
+      clearAccusation();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to open case.');
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +79,14 @@ export function App() {
   };
 
   if (!activeCase) {
-    return <LandingPage onNewCase={handleNewCase} isLoading={isLoading} error={error} />;
+    return (
+      <LandingPage
+        onNewCase={handleNewCase}
+        onOpenCase={handleOpenCase}
+        isLoading={isLoading}
+        error={error}
+      />
+    );
   }
 
   // End the accuse flow on the dedicated case report screen.

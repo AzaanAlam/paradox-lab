@@ -26,6 +26,13 @@ export interface CaseData {
   timeline: TimelineEvent[];
 }
 
+export interface CaseSummary {
+  case_id: string;
+  title: string;
+  template: string;
+  difficulty: string;
+}
+
 export interface AccusationResult {
   correct: boolean;
   culprit_id: string;
@@ -34,6 +41,16 @@ export interface AccusationResult {
   key_clues?: Clue[];
   explanation?: string | null;
   solver_status?: SolverStatus;
+}
+
+export interface MlRankingEntry {
+  suspect_id: string;
+  score: number;
+}
+
+export interface MlRankingResult {
+  status: 'ok' | 'model not trained';
+  rankings: MlRankingEntry[];
 }
 
 export type SolverStatus = 'unique' | 'ambiguous' | 'unsolvable';
@@ -53,4 +70,20 @@ export interface SolverResult {
   states_explored: number;
   trace: SolverTraceStep[];
   runtime_ms?: number;
+  algorithm?: 'dfs' | 'bfs';
+}
+
+export interface SolverCompareRow {
+  algorithm: string;
+  status: SolverStatus;
+  solutions: string[];
+  states_explored: number;
+  runtime_ms: number;
+}
+
+export interface SolverCompareResult {
+  rows: SolverCompareRow[];
+  table: string;
+  dfs_result: SolverResult;
+  bfs_result: SolverResult;
 }

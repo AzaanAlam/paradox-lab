@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getSolverTrace } from '../api/caseApi';
+import { fetchRanking, getSolverTrace } from '../api/caseApi';
 import { MagnifyingGlassBadge } from '../components/IndieProps';
-import type { AccusationResult, CaseData, SolverResult } from '../types/case';
+import type { AccusationResult, CaseData, MlRankingResult, SolverResult } from '../types/case';
 
 interface ReportPageProps {
   caseData: CaseData;
@@ -21,6 +21,7 @@ export function ReportPage({
   const [solverResult, setSolverResult] = useState<SolverResult | null>(null);
   const [solverError, setSolverError] = useState<string | null>(null);
   const [isLoadingSolver, setIsLoadingSolver] = useState(true);
+  const [mlRanking, setMlRanking] = useState<MlRankingResult | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +39,14 @@ export function ReportPage({
       })
       .finally(() => {
         if (active) setIsLoadingSolver(false);
+      });
+
+    fetchRanking(caseData.case_id)
+      .then((data) => {
+        if (active) setMlRanking(data);
+      })
+      .catch(() => {
+        if (active) setMlRanking({ status: 'model not trained', rankings: [] });
       });
 
     return () => {
@@ -239,17 +248,30 @@ export function ReportPage({
                 ML Estimate Comparison
               </h2>
               <span className="border border-brass-500/60 bg-brass-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-brass-300">
-                Pending API
+                Model estimate, not proof
               </span>
             </div>
-            <p className="mt-3 text-sm text-parchment-300">
-              Live ML ranking will appear here once{' '}
-              <code className="font-mono text-xs text-brass-300">
-                GET /cases/{caseData.case_id}/ranking
-              </code>{' '}
-              is wired into the backend.
-            </p>
-            <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-parchment-300/75">
+            {!mlRanking ? (
+              <p className="mt-3 font-mono text-xs text-parchment-300">Loading ML estimate...</p>
+            ) : mlRanking.status === 'model not trained' ? (
+              <p className="mt-3 font-mono text-xs text-parchment-300">
+                Status: <strong className="text-brass-300">model not trained</strong>
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-1.5 font-mono text-xs">
+                {mlRanking.rankings.slice(0, 3).map((entry, idx) => (
+                  <li key={entry.suspect_id} className="flex justify-between text-parchment-100">
+                    <span>
+                      #{idx + 1} {formatSuspect(entry.suspect_id)}
+                    </span>
+                    <span className="font-bold text-brass-300">
+                      {Math.round(entry.score * 100)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-parchment-300/75">
               Scores are model estimates, not proof.
             </p>
           </section>
