@@ -24,7 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ml.dataset import build_dataset_rows, load_case_files  # noqa: E402
+from ml.dataset import build_dataset_rows, generate_cases_batch  # noqa: E402
 from ml.features import FEATURE_COLUMNS  # noqa: E402
 
 RANDOM_SEED = 42
@@ -35,28 +35,36 @@ def split_by_template(
     rows: list[dict[str, Any]],
     test_ratio: float = 0.25,
     seed: int = RANDOM_SEED,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
     """Split dataset rows by `template` so no template spans train and test.
 
-    Returns `(train_rows, test_rows, used_single_template_fallback)`.
+    If only one template exists (currently only `theft` is implemented) but
+    multiple cases exist, fall back to a disjoint `by_case` split so test cases
+    remain unseen. Returns `(train_rows, test_rows, split_strategy)`.
     """
     templates = sorted({str(row["template"]) for row in rows})
-    if len(templates) < 2:
-        # Only one template/case exists right now; use it for both splits so
-        # the pipeline can be smoke-tested until the generator adds more cases.
-        return list(rows), list(rows), True
-
     rng = random.Random(seed)
-    shuffled = list(templates)
-    rng.shuffle(shuffled)
 
-    test_count = max(1, round(len(shuffled) * test_ratio))
-    test_count = min(test_count, len(shuffled) - 1)
-    test_templates = set(shuffled[:test_count])
+    if len(templates) >= 2:
+        shuffled = list(templates)
+        rng.shuffle(shuffled)
+        test_count = max(1, min(round(len(shuffled) * test_ratio), len(shuffled) - 1))
+        test_templates = set(shuffled[:test_count])
+        train_rows = [row for row in rows if row["template"] not in test_templates]
+        test_rows = [row for row in rows if row["template"] in test_templates]
+        return train_rows, test_rows, "by_template"
 
-    train_rows = [row for row in rows if row["template"] not in test_templates]
-    test_rows = [row for row in rows if row["template"] in test_templates]
-    return train_rows, test_rows, False
+    case_ids = sorted({str(row["case_id"]) for row in rows})
+    if len(case_ids) >= 2:
+        shuffled_cases = list(case_ids)
+        rng.shuffle(shuffled_cases)
+        test_count = max(1, min(round(len(shuffled_cases) * test_ratio), len(shuffled_cases) - 1))
+        test_cases = set(shuffled_cases[:test_count])
+        train_rows = [row for row in rows if row["case_id"] not in test_cases]
+        test_rows = [row for row in rows if row["case_id"] in test_cases]
+        return train_rows, test_rows, "by_case"
+
+    return list(rows), list(rows), "single_template_smoke_test"
 
 
 def train_and_evaluate(
@@ -70,7 +78,7 @@ def train_and_evaluate(
     if not rows:
         raise ValueError("Cannot train on an empty dataset.")
 
-    train_rows, test_rows, is_fallback = split_by_template(
+    train_rows, test_rows, split_strategy = split_by_template(
         rows,
         test_ratio=test_ratio,
         seed=seed,
@@ -115,16 +123,15 @@ def train_and_evaluate(
         "dataset_size": len(rows),
         "train_size": len(train_rows),
         "test_size": len(test_rows),
-        "split_strategy": "single_template_smoke_test" if is_fallback else "by_template",
+        "split_strategy": split_strategy,
         "accuracy": accuracy,
         "f1": f1,
     }
 
 
 def main() -> None:
-    """Train on shared/example_case.json and print metrics."""
-    fixture_paths = [REPO_ROOT / "shared" / "example_case.json"]
-    cases = load_case_files(fixture_paths)
+    """Train on 60 generated theft cases (20 per difficulty) and print metrics."""
+    cases = generate_cases_batch(count_per_difficulty=20, template="theft", start_seed=1)
     metrics = train_and_evaluate(cases, model_path=DEFAULT_MODEL_PATH, seed=RANDOM_SEED)
 
     print(
@@ -142,6 +149,11 @@ def main() -> None:
         print(
             "Warning: Only 1 fixture/template is available; a model trained on one case is "
             "meaningless. Retrain after the generator creates many cases."
+        )
+    elif metrics["split_strategy"] == "by_case":
+        print(
+            "Note: Only the 'theft' template exists so far, so splitting fell back to disjoint "
+            "case_ids. Add sabotage/cybercrime templates for true cross-template evaluation."
         )
 
 

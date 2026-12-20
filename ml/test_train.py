@@ -48,11 +48,27 @@ class TestMlTrain(unittest.TestCase):
             _make_case("c4", "cybercrime"),
         ]
         rows = build_dataset_rows(cases)
-        train_rows, test_rows, fallback = split_by_template(rows, test_ratio=0.33, seed=RANDOM_SEED)
+        train_rows, test_rows, strategy = split_by_template(rows, test_ratio=0.33, seed=RANDOM_SEED)
 
-        self.assertFalse(fallback)
+        self.assertEqual(strategy, "by_template")
         self.assertTrue(
             {r["template"] for r in train_rows}.isdisjoint({r["template"] for r in test_rows})
+        )
+        self.assertEqual(len(train_rows) + len(test_rows), len(rows))
+
+    def test_single_template_multi_case_splits_by_case(self) -> None:
+        cases = [
+            _make_case("c1", "theft"),
+            _make_case("c2", "theft"),
+            _make_case("c3", "theft"),
+            _make_case("c4", "theft"),
+        ]
+        rows = build_dataset_rows(cases)
+        train_rows, test_rows, strategy = split_by_template(rows, test_ratio=0.25, seed=RANDOM_SEED)
+
+        self.assertEqual(strategy, "by_case")
+        self.assertTrue(
+            {r["case_id"] for r in train_rows}.isdisjoint({r["case_id"] for r in test_rows})
         )
         self.assertEqual(len(train_rows) + len(test_rows), len(rows))
 
