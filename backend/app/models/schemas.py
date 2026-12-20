@@ -61,6 +61,22 @@ class PublicCase(BaseModel):
     timeline: list[TimelineEvent]
 
 
+class CreateCaseRequest(BaseModel):
+    """Body for creating a new case."""
+
+    template: str
+    difficulty: str
+
+
+class CaseSummary(BaseModel):
+    """A one-line entry for the case Archive list (never includes the solution)."""
+
+    case_id: str
+    title: str
+    template: str
+    difficulty: str
+
+
 class AccusationRequest(BaseModel):
     """Body for an accusation: which suspect the player thinks is guilty."""
 
