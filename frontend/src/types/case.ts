@@ -24,6 +24,11 @@ export interface CaseData {
   timeline: TimelineEvent[];
 }
 
+export interface AccusationResult {
+  correct: boolean;
+  culprit_id: string;
+}
+
 export type SolverStatus = 'unique' | 'ambiguous' | 'unsolvable';
 
 export interface SolverTraceStep {

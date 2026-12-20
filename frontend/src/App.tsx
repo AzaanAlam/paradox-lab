@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { createNewCase, fetchCase } from './api/caseApi';
+import { accuseSuspect, createNewCase, fetchCase } from './api/caseApi';
 import { LandingPage } from './pages/LandingPage';
 import { WorkspacePage } from './pages/WorkspacePage';
-import type { CaseData } from './types/case';
+import type { AccusationResult, CaseData } from './types/case';
 
 export function App() {
   const [activeCase, setActiveCase] = useState<CaseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null);
+  const [isAccusing, setIsAccusing] = useState(false);
+  const [accuseError, setAccuseError] = useState<string | null>(null);
 
   const handleNewCase = async () => {
     setIsLoading(true);
@@ -15,6 +18,8 @@ export function App() {
     try {
       const loadedCase = await createNewCase();
       setActiveCase(loadedCase);
+      setAccusationResult(null);
+      setAccuseError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load case data.');
     } finally {
@@ -29,10 +34,26 @@ export function App() {
     try {
       const refreshedCase = await fetchCase(activeCase.case_id);
       setActiveCase(refreshedCase);
+      setAccusationResult(null);
+      setAccuseError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to refresh case data.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleAccuse = async (suspectId: string) => {
+    if (!activeCase) return;
+    setIsAccusing(true);
+    setAccuseError(null);
+    try {
+      const result = await accuseSuspect(activeCase.case_id, suspectId);
+      setAccusationResult(result);
+    } catch (err) {
+      setAccuseError(err instanceof Error ? err.message : 'Failed to accuse.');
+    } finally {
+      setIsAccusing(false);
     }
   };
 
@@ -46,10 +67,16 @@ export function App() {
       onBackHome={() => {
         setActiveCase(null);
         setError(null);
+        setAccusationResult(null);
+        setAccuseError(null);
       }}
       onReloadCase={handleReloadCase}
       isReloading={isLoading}
       error={error}
+      accusationResult={accusationResult}
+      isAccusing={isAccusing}
+      accuseError={accuseError}
+      onAccuse={handleAccuse}
     />
   );
 }

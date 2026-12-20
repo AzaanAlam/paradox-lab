@@ -3,7 +3,7 @@ import { MagnifyingGlassBadge } from '../components/IndieProps';
 import { CluesTab } from '../components/tabs/CluesTab';
 import { SuspectsTab } from '../components/tabs/SuspectsTab';
 import { TimelineTab } from '../components/tabs/TimelineTab';
-import type { CaseData } from '../types/case';
+import type { AccusationResult, CaseData } from '../types/case';
 
 type WorkspaceTabId = 'suspects' | 'clues' | 'timeline';
 
@@ -13,6 +13,10 @@ interface WorkspacePageProps {
   onReloadCase: () => void;
   isReloading: boolean;
   error: string | null;
+  accusationResult: AccusationResult | null;
+  isAccusing: boolean;
+  accuseError: string | null;
+  onAccuse: (suspectId: string) => void;
 }
 
 export function WorkspacePage({
@@ -21,6 +25,10 @@ export function WorkspacePage({
   onReloadCase,
   isReloading,
   error,
+  accusationResult,
+  isAccusing,
+  accuseError,
+  onAccuse,
 }: WorkspacePageProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('suspects');
 
@@ -147,7 +155,14 @@ export function WorkspacePage({
 
         <section className="mt-6" aria-live="polite">
           {activeTab === 'suspects' && (
-            <SuspectsTab suspects={caseData.suspects} clues={caseData.clues} />
+            <SuspectsTab
+              suspects={caseData.suspects}
+              clues={caseData.clues}
+              accusationResult={accusationResult}
+              isAccusing={isAccusing}
+              accuseError={accuseError}
+              onAccuse={onAccuse}
+            />
           )}
           {activeTab === 'clues' && (
             <CluesTab clues={caseData.clues} suspects={caseData.suspects} />
