@@ -167,6 +167,7 @@ export function WorkspacePage({
         <section className="mt-6" aria-live="polite">
           {activeTab === 'suspects' && (
             <SuspectsTab
+              caseId={caseData.case_id}
               suspects={caseData.suspects}
               clues={caseData.clues}
               accusationResult={accusationResult}
