@@ -218,3 +218,166 @@
 .suspect-blink-lids {
   animation: suspectBlink 4.8s steps(1) infinite;
 }
+
+/* Detective Notebook + Game-Feel Animations (inspired by reference animations) */
+@keyframes pageTurnIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+@keyframes nodePulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(232, 168, 56, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(232, 168, 56, 0);
+  }
+}
+
+@keyframes dashdraw {
+  0% {
+    stroke-dashoffset: 20;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+.animate-page-in {
+  animation: pageTurnIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-pop {
+  animation: cardPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-stamp-slam {
+  animation: stampSlam 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+.animate-node-pulse {
+  animation: nodePulseGlow 1.3s ease-in-out infinite;
+}
+
+.animate-bar-grow {
+  animation: barGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.edge-dash-animated {
+  animation: dashdraw 0.85s linear infinite;
+}
+
+/* Open leather-bound notebook shell (matching Screenshot 2 aesthetic) */
+.notebook-cover {
+  background: linear-gradient(180deg, #6e4124 0%, #4e2d18 55%, #3a2011 100%);
+  border: 3px solid #1e1008;
+  box-shadow:
+    inset 0 2px 0 #9c6742,
+    inset 0 -3px 0 #261309,
+    0 20px 50px rgba(0, 0, 0, 0.72);
+}
+
+.notebook-paper {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 252, 240, 0.6), transparent 55%),
+    linear-gradient(180deg, #f7eed6 0%, #efe1c0 100%);
+  border: 2px solid #c7ad82;
+  color: #261811;
+  box-shadow: inset 0 0 24px rgba(120, 82, 53, 0.14);
+}
+
+.notebook-spine {
+  background: linear-gradient(
+    90deg,
+    rgba(92, 58, 33, 0.35) 0%,
+    rgba(46, 26, 13, 0.45) 50%,
+    rgba(92, 58, 33, 0.35) 100%
+  );
+}
+
+.rail-tab {
+  border: 2px solid #1b1008;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 #140a05;
+  transition: transform 0.14s ease, filter 0.14s ease, background-color 0.14s ease;
+}
+
+.rail-tab:hover {
+  transform: translateX(2px);
+  filter: brightness(1.08);
+}
+
+.rail-tab:active {
+  transform: translateY(1px);
+}
+
+.pixel-btn-purple {
+  background: linear-gradient(180deg, #8b5cf6 0%, #6d3cd4 100%);
+  border: 2.5px solid #2e1065;
+  color: #fffaf0;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.32),
+    0 4px 0 #2b0f5e;
+}
+
+.pixel-btn-purple:hover {
+  filter: brightness(1.07);
+}
+
+.pixel-btn-purple:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #2b0f5e;
+}
+
+.corkboard-surface {
+  background-color: #3a2315;
+  background-image:
+    radial-gradient(rgba(217, 155, 56, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(0, 0, 0, 0.25) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}

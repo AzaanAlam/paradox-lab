@@ -110,7 +110,7 @@ class Rule:
 
 
 class AlibiConflictRule(Rule):
-    """Rules out a suspect if a clue gives them a valid alibi."""
+    """Rules out a suspect if a clue gives them a valid alibi at the crime time."""
 
     name = "alibi_conflict"
 
@@ -119,11 +119,16 @@ class AlibiConflictRule(Rule):
             return True, ""
 
         clue_type = str(clue.get("type", "")).lower()
+        reliability = str(clue.get("reliability", "")).lower()
         description = clue.get("description", "Ruled out by alibi")
+
+        # Unverified rumors and red herrings cannot deductively eliminate a suspect.
+        if reliability in ("unverified", "unresolved"):
+            return True, ""
+        if clue_type in ("red_herring", "incriminating", "evidence", "motive"):
+            return True, ""
         if clue_type in ("alibi", "exclusion", "eliminates"):
             return False, f"alibi_conflict: {description}"
-        if clue_type in ("incriminating", "evidence", "motive"):
-            return True, ""
 
         text = description.lower()
         crime_locations = _get_crime_locations(timeline)
@@ -133,6 +138,14 @@ class AlibiConflictRule(Rule):
         if any(loc in text for loc in crime_locations) and not any(
             phrase in text for phrase in NEGATION_PHRASES
         ):
+            return True, ""
+
+        # Respect timestamps: if the clue states a time that does NOT match any
+        # crime timeline event time, being elsewhere earlier/later is not an alibi.
+        clue_time = _normalize_time(clue.get("time")) or _normalize_time(description)
+        event_times = {_normalize_time(ev.get("time")) for ev in timeline if ev.get("time")}
+        event_times.discard(None)
+        if clue_time and event_times and clue_time not in event_times:
             return True, ""
 
         # Check for alibi wording (e.g., "was at the cafe", "on a video call")
@@ -150,6 +163,10 @@ class PresenceRequiredRule(Rule):
     def check(self, suspect_id, clue, timeline):
         description = clue.get("description", "Suspect was not present at the scene")
         clue_type = str(clue.get("type", "")).lower()
+        reliability = str(clue.get("reliability", "")).lower()
+
+        if reliability in ("unverified", "unresolved") or clue_type == "red_herring":
+            return True, ""
 
         # Structured check: clue specifies who had access / was present
         required_ids = clue.get("required_suspect_ids")
@@ -183,7 +200,10 @@ class TimelineOverlapRule(Rule):
             return True, ""
 
         clue_type = str(clue.get("type", "")).lower()
-        if clue_type in ("incriminating", "evidence", "motive"):
+        reliability = str(clue.get("reliability", "")).lower()
+        if reliability in ("unverified", "unresolved"):
+            return True, ""
+        if clue_type in ("red_herring", "incriminating", "evidence", "motive"):
             return True, ""
 
         description = clue.get("description", "Timeline overlap conflict")

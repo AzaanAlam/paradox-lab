@@ -162,7 +162,7 @@ export function LandingPage({ onNewCase, onOpenCase, isLoading, error }: Landing
             UNSOLVED
           </span>
           <span className="font-typewriter text-[clamp(10px,0.95vw,14px)] font-bold uppercase tracking-wider text-[#634636]">
-            Dossier // case_001
+            {selectedTemplate.replace('_', ' ')} // {selectedDifficulty}
           </span>
         </div>
 
@@ -334,24 +334,30 @@ export function LandingPage({ onNewCase, onOpenCase, isLoading, error }: Landing
             ) : (
               <div className="mt-4 space-y-3 text-sm text-[#3d281c]">
                 <p>
-                  The <strong>AI Lab</strong> runs the Python solver to display step-by-step{' '}
-                  <strong>DFS + Backtracking</strong> traces alongside ML suspect estimates.
+                  Compare <strong>DFS</strong>, <strong>BFS</strong>, <strong>Best-First</strong>,
+                  and <strong>ML-guided A*</strong> with animated SearchTree playback and live ML vs
+                  Logic disagreement.
                 </p>
-                <p className="border border-[#9b7a56] bg-[#ead8b7] p-2.5 font-typewriter text-xs">
-                  Connected via Vite proxy (<code>VITE_API_URL</code>, default{' '}
-                  <code>http://localhost:8000</code>). Open any case and switch to the{' '}
-                  <strong>Solver</strong> tab.
-                </p>
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setModal(null);
-                      onOpenCase('case_001');
+                      onOpenCase('case_showcase_ambiguous');
                     }}
-                    className="wax-seal-cta rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
+                    className="border-2 border-[#3d2316] bg-[#ead8b7] px-3 py-1.5 font-pixel text-xs font-bold text-[#261811] hover:bg-white"
                   >
-                    Open Case #001
+                    Ambiguous Demo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModal(null);
+                      onOpenCase('case_showcase_disagree');
+                    }}
+                    className="wax-seal-cta shrink-0 rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
+                  >
+                    ML vs Logic Demo
                   </button>
                 </div>
               </div>

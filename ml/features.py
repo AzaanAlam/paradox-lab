@@ -1,7 +1,9 @@
-"""Suspect feature extraction using only public case fields (no answer leakage).
+"""Suspect feature extraction using only public case fields (ZERO solver leakage).
 
-Reuses `solver.rules.evaluate_rules` so contradiction and alibi checks stay
-consistent with the classical DSA solver.
+Unlike the old baseline, this module does NOT call `solver.rules.evaluate_rules()`.
+It extracts 9 independent statistical/domain features so the ML ranker learns
+genuine evidence patterns and can realistically disagree with the logic solver
+on red-herring suspects.
 
 Usage:
     python -m ml.features
@@ -14,28 +16,31 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Allow running directly as `python ml/features.py` from any directory.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from solver.rules import evaluate_rules  # noqa: E402
-
 # Identifiers kept for joining/display (never passed as model inputs).
 ID_COLUMNS: tuple[str, ...] = ("case_id", "suspect_id")
 
-# Model feature columns derived strictly from public case facts.
+# 9 independent model feature columns derived strictly from public case facts.
 FEATURE_COLUMNS: tuple[str, ...] = (
-    "evidence_count",
-    "contradictions",
-    "alibi_consistency",
-    "timeline_matches",
+    "motive_strength",
+    "opportunity_score",
+    "has_required_access",
+    "alibi_reliability",
+    "relationship_closeness",
+    "supporting_clue_count",
+    "avg_supporting_reliability",
+    "uncertain_clue_count",
+    "total_linked_clues",
 )
 
 # Keys that must never appear in extracted feature rows.
 FORBIDDEN_KEYS: frozenset[str] = frozenset({"solution", "culprit_id", "is_culprit", "label", "answer"})
 
-ALIBI_KEYWORDS: tuple[str, ...] = ("cafe", "video call", "home", "alibi", "confirmed", "away")
+SUPPORTING_TYPES: frozenset[str] = frozenset({"incriminating", "evidence", "motive", "red_herring"})
+UNCERTAIN_LABELS: frozenset[str] = frozenset({"unverified", "unresolved", "uncertain"})
 
 
 def _public_fields_only(case: dict[str, Any]) -> dict[str, Any]:
@@ -49,16 +54,33 @@ def _public_fields_only(case: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
-    """Extract one feature row per suspect from a public case.
+def _safe_float(value: Any, default: float) -> float:
+    try:
+        if value is None:
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 
-    Features per suspect:
-      - `evidence_count`: number of clues linked to this suspect
-      - `contradictions`: number of linked clues failing solver deduction rules
-      - `alibi_consistency`: 0.0 if contradicted, 1.0 if alibi clue with no conflict,
-        else 0.5 (neutral / no alibi statement)
-      - `timeline_matches`: number of linked clues mentioning a timeline crime location
-    """
+
+def _clue_reliability_score(clue: dict[str, Any]) -> float:
+    if clue.get("reliability_score") is not None:
+        return max(0.0, min(1.0, _safe_float(clue.get("reliability_score"), 0.5)))
+
+    label = str(clue.get("reliability") or "").strip().lower()
+    mapping = {
+        "verified": 0.94,
+        "contradiction": 0.94,
+        "supported": 0.82,
+        "uncertain": 0.45,
+        "unverified": 0.40,
+        "unresolved": 0.35,
+    }
+    return mapping.get(label, 0.55)
+
+
+def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract one independent feature row per suspect from a public case."""
     safe_case = _public_fields_only(public_case)
     case_id = str(safe_case["case_id"])
     suspects = list(safe_case["suspects"])
@@ -78,36 +100,64 @@ def extract_features(public_case: dict[str, Any]) -> list[dict[str, Any]]:
             clue for clue in clues if suspect_id in clue.get("linked_suspect_ids", [])
         ]
 
-        evidence_count = len(linked_clues)
-        contradictions = 0
-        has_alibi_clue = False
-        timeline_matches = 0
+        total_linked = len(linked_clues)
+        supporting_scores: list[float] = []
+        uncertain_count = 0
 
         for clue in linked_clues:
-            passed, _rule_name, _reason = evaluate_rules(suspect_id, clue, timeline)
-            if not passed:
-                contradictions += 1
+            ctype = str(clue.get("type") or "").strip().lower()
+            rel_label = str(clue.get("reliability") or "").strip().lower()
+            desc_lower = str(clue.get("description") or "").lower()
+            rel_score = _clue_reliability_score(clue)
 
-            desc_lower = str(clue.get("description", "")).lower()
-            if any(keyword in desc_lower for keyword in ALIBI_KEYWORDS):
-                has_alibi_clue = True
-            if any(location in desc_lower for location in crime_locations):
-                timeline_matches += 1
+            is_uncertain = rel_label in UNCERTAIN_LABELS
+            if is_uncertain:
+                uncertain_count += 1
 
-        if contradictions > 0:
-            alibi_consistency = 0.0
-        elif has_alibi_clue:
-            alibi_consistency = 1.0
+            # Treat a clue as "supporting suspicion" if typed incriminating/motive/red_herring
+            # OR if untyped and mentions the crime location.
+            mentions_scene = any(loc in desc_lower for loc in crime_locations)
+            is_supporting = (ctype in SUPPORTING_TYPES) or (not ctype and mentions_scene)
+            if is_supporting:
+                supporting_scores.append(rel_score)
+
+        supporting_count = len(supporting_scores)
+        avg_supporting_rel = (
+            round(sum(supporting_scores) / supporting_count, 4) if supporting_count > 0 else 0.0
+        )
+
+        # Suspect-level traits (graceful defaults for legacy minimal cases).
+        motive_strength = round(_safe_float(suspect.get("motive_strength"), 0.5), 4)
+        opportunity_score = round(_safe_float(suspect.get("opportunity_score"), 0.5), 4)
+        rel_closeness = round(_safe_float(suspect.get("relationship_closeness"), 0.5), 4)
+        has_access_raw = suspect.get("has_access")
+        has_required_access = 1.0 if has_access_raw is True else (0.0 if has_access_raw is False else 0.5)
+
+        if suspect.get("alibi_reliability") is not None:
+            alibi_reliability = round(_safe_float(suspect.get("alibi_reliability"), 0.5), 4)
         else:
-            alibi_consistency = 0.5
+            # Estimate purely from alibi-typed clues' reliability (still NO solver call).
+            alibi_scores = [
+                _clue_reliability_score(c)
+                for c in linked_clues
+                if str(c.get("type") or "").lower() == "alibi"
+                or "alibi" in str(c.get("description") or "").lower()
+                or "video call" in str(c.get("description") or "").lower()
+            ]
+            alibi_reliability = round(max(alibi_scores), 4) if alibi_scores else 0.35
 
         row: dict[str, Any] = {
             "case_id": case_id,
             "suspect_id": suspect_id,
-            "evidence_count": evidence_count,
-            "contradictions": contradictions,
-            "alibi_consistency": alibi_consistency,
-            "timeline_matches": timeline_matches,
+            "motive_strength": motive_strength,
+            "opportunity_score": opportunity_score,
+            "has_required_access": has_required_access,
+            "alibi_reliability": alibi_reliability,
+            "relationship_closeness": rel_closeness,
+            "supporting_clue_count": float(supporting_count),
+            "avg_supporting_reliability": avg_supporting_rel,
+            "uncertain_clue_count": float(uncertain_count),
+            "total_linked_clues": float(total_linked),
         }
 
         leaked = FORBIDDEN_KEYS.intersection(row.keys())

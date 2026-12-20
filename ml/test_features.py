@@ -40,23 +40,20 @@ class TestExtractFeatures(unittest.TestCase):
     def test_example_case_feature_values(self) -> None:
         rows = {row["suspect_id"]: row for row in extract_features(self._load(PUBLIC_FIXTURE))}
 
-        # Alice (s1): cafe at 9pm triggers timeline_overlap contradiction
-        self.assertEqual(rows["s1"]["evidence_count"], 1)
-        self.assertEqual(rows["s1"]["contradictions"], 1)
-        self.assertEqual(rows["s1"]["alibi_consistency"], 0.0)
-        self.assertEqual(rows["s1"]["timeline_matches"], 0)
+        # Alice (s1): verified alibi (cafe at 9pm), high alibi_reliability, 0 supporting clues
+        self.assertEqual(rows["s1"]["total_linked_clues"], 1.0)
+        self.assertEqual(rows["s1"]["supporting_clue_count"], 0.0)
+        self.assertEqual(rows["s1"]["alibi_reliability"], 0.92)
 
-        # Bob (s2): museum badge door, no contradiction, matches museum location
-        self.assertEqual(rows["s2"]["evidence_count"], 1)
-        self.assertEqual(rows["s2"]["contradictions"], 0)
-        self.assertEqual(rows["s2"]["alibi_consistency"], 0.5)
-        self.assertEqual(rows["s2"]["timeline_matches"], 1)
+        # Bob (s2): museum badge door, low alibi_reliability, 1 verified supporting clue
+        self.assertEqual(rows["s2"]["total_linked_clues"], 1.0)
+        self.assertEqual(rows["s2"]["supporting_clue_count"], 1.0)
+        self.assertEqual(rows["s2"]["alibi_reliability"], 0.12)
 
-        # Carol (s3): video call at 9pm triggers alibi_conflict contradiction
-        self.assertEqual(rows["s3"]["evidence_count"], 1)
-        self.assertEqual(rows["s3"]["contradictions"], 1)
-        self.assertEqual(rows["s3"]["alibi_consistency"], 0.0)
-        self.assertEqual(rows["s3"]["timeline_matches"], 0)
+        # Carol (s3): verified video call alibi, 0 supporting clues
+        self.assertEqual(rows["s3"]["total_linked_clues"], 1.0)
+        self.assertEqual(rows["s3"]["supporting_clue_count"], 0.0)
+        self.assertEqual(rows["s3"]["alibi_reliability"], 0.95)
 
 
 if __name__ == "__main__":

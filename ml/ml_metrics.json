@@ -1,0 +1,76 @@
+{
+  "model_available": true,
+  "model_type": "Scikit-learn LogisticRegression (StandardScaler Pipeline)",
+  "trained_at": "2026-12-20T18:47:22.885791+00:00",
+  "random_seed": 42,
+  "dataset_cases": 3,
+  "dataset_suspect_rows": 9,
+  "train_cases": 2,
+  "test_cases": 1,
+  "split_strategy": "Case-level disjoint split (75%/25%) + Leave-One-Template-Out validation",
+  "feature_names": [
+    "motive_strength",
+    "opportunity_score",
+    "has_required_access",
+    "alibi_reliability",
+    "relationship_closeness",
+    "supporting_clue_count",
+    "avg_supporting_reliability",
+    "uncertain_clue_count",
+    "total_linked_clues"
+  ],
+  "feature_weights": {
+    "motive_strength": 0.0,
+    "opportunity_score": 0.0,
+    "has_required_access": 0.0,
+    "alibi_reliability": -0.2932,
+    "relationship_closeness": 0.0,
+    "supporting_clue_count": 0.8077,
+    "avg_supporting_reliability": 0.8077,
+    "uncertain_clue_count": 0.0,
+    "total_linked_clues": 0.0
+  },
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1_score": 1.0,
+  "top1_case_accuracy": 1.0,
+  "confusion_matrix": [
+    [
+      2,
+      0
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "template_holdout_metrics": {
+    "cybercrime": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "top1_case_accuracy": 1.0
+    },
+    "sabotage": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "top1_case_accuracy": 1.0
+    },
+    "theft": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "top1_case_accuracy": 1.0
+    }
+  },
+  "limitations": [
+    "Trained on 3 procedurally generated mysteries (9 suspect rows), not real-world cases.",
+    "Does NOT call the Logic Solver rules \u2014 learns purely from statistical suspect traits and clue metadata.",
+    "Strong red-herring suspects with high motive and circumstantial clues can be ranked #1 by ML even when the Logic Solver proves them impossible."
+  ]
+}

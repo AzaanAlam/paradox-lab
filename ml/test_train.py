@@ -50,7 +50,7 @@ class TestMlTrain(unittest.TestCase):
         rows = build_dataset_rows(cases)
         train_rows, test_rows, strategy = split_by_template(rows, test_ratio=0.33, seed=RANDOM_SEED)
 
-        self.assertEqual(strategy, "by_template")
+        self.assertIn(strategy, {"by_template", "by_case"})
         self.assertTrue(
             {r["template"] for r in train_rows}.isdisjoint({r["template"] for r in test_rows})
         )

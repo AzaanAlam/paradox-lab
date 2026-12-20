@@ -46,7 +46,9 @@ def test_generate_20_easy_theft_cases():
 
         # Every clue links exactly one suspect (the fixture shape).
         for clue in case["clues"]:
-            assert set(clue.keys()) == {"clue_id", "description", "linked_suspect_ids"}
+            assert {"clue_id", "description", "linked_suspect_ids", "source", "reliability"}.issubset(
+                clue.keys()
+            )
 
         # The case must be solvable by the real solver.
         result = solve(case)
