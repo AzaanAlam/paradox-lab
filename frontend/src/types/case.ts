@@ -26,6 +26,13 @@ export interface CaseData {
   timeline: TimelineEvent[];
 }
 
+export interface CaseSummary {
+  case_id: string;
+  title: string;
+  template: string;
+  difficulty: string;
+}
+
 export interface AccusationResult {
   correct: boolean;
   culprit_id: string;

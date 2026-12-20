@@ -1,4 +1,4 @@
-import type { AccusationResult, CaseData, SolverResult } from '../types/case';
+import type { AccusationResult, CaseData, CaseSummary, SolverResult } from '../types/case';
 
 // The backend URL lives in one place: VITE_API_URL (default http://localhost:8000),
 // which the Vite dev server uses as the proxy target in vite.config.ts.
@@ -36,11 +36,25 @@ export async function fetchCase(caseId = 'case_001'): Promise<CaseData> {
 }
 
 /**
- * Creates or opens a new investigation case.
- * The backend has no create endpoint yet, so this just opens the sample case.
+ * Lists all cases currently stored in the backend archive.
+ * Maps to GET http://localhost:8000/cases through the proxy.
  */
-export async function createNewCase(): Promise<CaseData> {
-  return fetchCase('case_001');
+export async function listCases(): Promise<CaseSummary[]> {
+  return requestJson<CaseSummary[]>(`${PROXY_BASE}/cases`);
+}
+
+/**
+ * Generates and opens a new investigation case.
+ * Maps to POST http://localhost:8000/cases through the proxy.
+ */
+export async function createNewCase(
+  template = 'theft',
+  difficulty = 'easy',
+): Promise<CaseData> {
+  return requestJson<CaseData>(`${PROXY_BASE}/cases`, {
+    method: 'POST',
+    body: JSON.stringify({ template, difficulty }),
+  });
 }
 
 /**

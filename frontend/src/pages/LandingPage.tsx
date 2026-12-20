@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { listCases } from '../api/caseApi';
 import { DeskCardIcon, MagnifyingGlassBadge } from '../components/IndieProps';
+import type { CaseSummary } from '../types/case';
 
 interface LandingPageProps {
-  onNewCase: () => void;
+  onNewCase: (template: string, difficulty: string) => void;
+  onOpenCase: (caseId: string) => void;
   isLoading: boolean;
   error: string | null;
 }
@@ -19,14 +22,42 @@ const TEMPLATE_OPTIONS: Array<{ id: TemplateChoice; label: string; available: bo
 
 const DIFFICULTY_OPTIONS: Array<{ id: DifficultyChoice; label: string; available: boolean }> = [
   { id: 'easy', label: 'Easy', available: true },
-  { id: 'medium', label: 'Medium', available: false },
-  { id: 'hard', label: 'Hard', available: false },
+  { id: 'medium', label: 'Medium', available: true },
+  { id: 'hard', label: 'Hard', available: true },
 ];
 
-export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
+export function LandingPage({ onNewCase, onOpenCase, isLoading, error }: LandingPageProps) {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateChoice>('theft');
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyChoice>('easy');
   const [modal, setModal] = useState<ModalKind>(null);
+  const [archiveCases, setArchiveCases] = useState<CaseSummary[]>([]);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [isLoadingArchive, setIsLoadingArchive] = useState(false);
+
+  // Fetch the live archive list from GET /cases whenever the Archive modal opens.
+  useEffect(() => {
+    if (modal !== 'archive') return;
+    let active = true;
+    setIsLoadingArchive(true);
+    setArchiveError(null);
+
+    listCases()
+      .then((cases) => {
+        if (active) setArchiveCases(cases);
+      })
+      .catch((err) => {
+        if (active) {
+          setArchiveError(err instanceof Error ? err.message : 'Failed to load archive.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingArchive(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [modal]);
 
   return (
     <div className="relative h-screen w-screen select-none overflow-hidden bg-[#1e1510]">
@@ -233,7 +264,7 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={onNewCase}
+            onClick={() => onNewCase(selectedTemplate, selectedDifficulty)}
             disabled={isLoading}
             className="wax-seal-cta rounded-full px-[2.1vw] py-[0.42vw] font-pixel-btn text-[clamp(15px,1.55vw,23px)] font-normal tracking-[0.09em] text-[#fff6e6] drop-shadow-[0_2px_0_#3b0d09] transition disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -264,29 +295,41 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
             </div>
 
             {modal === 'archive' ? (
-              <div className="mt-4 space-y-3 text-sm text-[#3d281c]">
-                <div className="flex items-center justify-between border-2 border-[#9b7a56] bg-[#ead8b7] p-3">
-                  <div>
-                    <div className="font-bold text-[#261811]">Case #001 — The Missing Diamond</div>
-                    <div className="font-typewriter text-xs text-[#634636]">
-                      Live backend: GET /cases/case_001
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModal(null);
-                      onNewCase();
-                    }}
-                    className="wax-seal-cta rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
+              <div className="mt-4 max-h-72 space-y-2.5 overflow-y-auto text-sm text-[#3d281c]">
+                {isLoadingArchive && (
+                  <p className="font-typewriter text-xs text-[#634636]">Loading archive...</p>
+                )}
+                {archiveError && (
+                  <p className="border border-crimson-700 bg-crimson-500/15 p-2 font-typewriter text-xs text-crimson-900">
+                    [ERROR] {archiveError}
+                  </p>
+                )}
+                {!isLoadingArchive && !archiveError && archiveCases.length === 0 && (
+                  <p className="font-typewriter text-xs text-[#634636]">No cases stored yet.</p>
+                )}
+                {archiveCases.map((entry) => (
+                  <div
+                    key={entry.case_id}
+                    className="flex items-center justify-between gap-3 border-2 border-[#9b7a56] bg-[#ead8b7] p-3"
                   >
-                    Open
-                  </button>
-                </div>
-                <p className="font-typewriter text-xs text-[#634636]">
-                  More generated cases will appear here once <code>POST /cases</code> is added to
-                  the backend.
-                </p>
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-[#261811]">{entry.title}</div>
+                      <div className="font-typewriter text-xs uppercase text-[#634636]">
+                        {entry.case_id} · {entry.template} · {entry.difficulty}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModal(null);
+                        onOpenCase(entry.case_id);
+                      }}
+                      className="wax-seal-cta shrink-0 rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
+                    >
+                      Open
+                    </button>
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="mt-4 space-y-3 text-sm text-[#3d281c]">
@@ -296,7 +339,7 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
                 </p>
                 <p className="border border-[#9b7a56] bg-[#ead8b7] p-2.5 font-typewriter text-xs">
                   Connected via Vite proxy (<code>VITE_API_URL</code>, default{' '}
-                  <code>http://localhost:8000</code>). Open Case #001 and switch to the{' '}
+                  <code>http://localhost:8000</code>). Open any case and switch to the{' '}
                   <strong>Solver</strong> tab.
                 </p>
                 <div className="flex justify-end">
@@ -304,7 +347,7 @@ export function LandingPage({ onNewCase, isLoading, error }: LandingPageProps) {
                     type="button"
                     onClick={() => {
                       setModal(null);
-                      onNewCase();
+                      onOpenCase('case_001');
                     }}
                     className="wax-seal-cta rounded-full px-4 py-1.5 font-pixel text-sm text-parchment-100"
                   >
