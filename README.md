@@ -2,81 +2,102 @@
 
 > *Every clue tells a story. Not every story is true.*
 
-An interactive procedural detective game paired with a built-in AI & Data Structures/Algorithms (DSA) Lab.
+A detective game that generates its own mysteries, with a built-in AI and Data Structures & Algorithms lab. You read the case, study the evidence and accuse a suspect. A logic solver and a machine learning model examine the same case, and they don't always agree.
 
-## Repository Structure
+Built by Azaan Alam, Muzammil Naqvi and M. Ibad.
 
-| Folder | Purpose | Status |
+## How it works
+
+1. Choose a mystery (theft, missing person or murder) and a difficulty.
+2. The generator creates a case with a hidden culprit.
+3. The validator accepts it only if the logic solver finds exactly one possible culprit.
+4. You investigate, build your theory on the evidence board and accuse.
+5. The AI Lab shows how the solver and the ML model judged the same suspects.
+
+| Difficulty | Suspects | Clues |
+| :--- | :---: | :---: |
+| Easy | 3–4 | 6–8 |
+| Medium | 5 | 10–12 |
+| Hard | 6–8 | 14–17 |
+
+## The logic solver
+
+The solver checks each suspect against the clues using four rules: evidence exclusion, required presence, timeline overlap and alibi conflict. A suspect who survives every clue is a candidate.
+
+| Search | Data structure | Order of exploration |
 | :--- | :--- | :--- |
-| `frontend/` | Vite + React + TypeScript + Tailwind indie detective UI | Active |
-| `shared/` | Shared case JSON schemas (`example_case.json`, `example_case_public.json`) | Active |
-| `docs/` | API, solver, and ML contracts & notes | Active |
-| `backend/` | Python FastAPI service: generator, validator, accuse/solver/ranking endpoints | Active |
-| `solver/` | Classical DSA logic solver (DFS, BFS, rules, graph) | Active |
-| `ml/` | Suspect ranker dataset, features & Scikit-learn model | Active |
+| DFS with backtracking | Stack | One suspect's clue chain at a time |
+| BFS | Linked queue | All suspects, level by level |
+| Greedy best-first | Min-heap | Most promising suspect first |
+| A* (ML-guided) | Min-heap | Progress plus estimated suspicion |
 
-## Quick Start (run the whole project)
+All four reach the same verdict; they differ in the order and number of states explored. The A* heuristic is not strictly admissible, so we don't claim optimality.
 
-Prerequisites: **Python 3.10+** and **Node.js 18+**. Run the backend and frontend in two separate terminals from the repo root.
+We also wrote our own hash table (clue lookup and rule caching), search tree (trace view), doubly linked list (What-If undo/redo) and case graph.
 
-### 1. Backend
+## The ML suspect ranker
+
+Logistic regression (scikit-learn) ranks suspects using nine features such as motive, opportunity, access and alibi reliability. It never reads the answer and never calls the solver.
+
+It is trained on 315 generated cases (1,616 suspect rows), with all suspects of a case kept on the same side of the train/test split.
+
+| Metric | Held-out result |
+| :--- | :---: |
+| Real culprit ranked first | 77% |
+| Accuracy | 0.89 |
+| Precision | 0.63 |
+| Recall | 0.97 |
+| F1 | 0.77 |
+
+Most suspects are innocent, so accuracy alone flatters the model. The top-ranked figure is the most useful one. These are synthetic cases, not real crimes.
+
+**ML estimates, logic proves.** Some suspects are decoys that look guilty until a verified clue clears them.
+
+## Run it
+
+You need Python 3.10+ and Node.js 18+. Start from the repo root.
 
 ```bash
+# Backend
+pip install -r backend/requirements.txt
+python ml/train.py          # once after cloning
 cd backend
-pip install -r requirements.txt
 python -m uvicorn app.main:app --port 8000 --reload
 ```
 
-Check it is alive: open `http://localhost:8000/health` → `{"status":"ok"}`.
-
-### 2. ML ranker (train once after cloning)
-
-The trained model `ml/suspect_ranker.joblib` is **not committed** (it is gitignored), so every clone trains its own. Training is deterministic (fixed seed `42`).
-
-From the repo root:
-
 ```bash
-python ml/train.py
-```
-
-Expected output ends with:
-
-```
-Dataset size: 446 suspect rows across 90 case(s)
-Accuracy: 1.0000
-F1 score: 1.0000
-Saved model: .../ml/suspect_ranker.joblib
-```
-
-Until it is trained, `GET /cases/{case_id}/ranking` returns `status: "model not trained"` with empty rankings.
-
-To verify the ML pipeline, run from the repo root:
-
-```bash
-python -m pytest ml -q
-```
-
-### 3. Frontend (second terminal)
-
-```bash
+# Frontend, in a second terminal
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`, pick a mystery template and difficulty, and click **OPEN NEW CASE** to inspect **Suspects**, **Clues**, **Timeline**, and **Solver** (press keys `1`–`4` to switch tabs).
+Open http://localhost:5173. In the workspace, keys 1–7 switch between Case File, Suspects, Clues, Timeline, Board, AI Lab and Metrics.
 
-> **Windows PowerShell note:** if `npm` fails due to script execution policy, use `npm.cmd install`, `npm.cmd run dev`, and `npm.cmd run build`.
+On Windows PowerShell, use `npm.cmd` if `npm` is blocked.
 
 ## Tests
 
-```bash
-cd backend
-python -m pytest tests -q
-```
+Train the model first, then run from the repo root:
 
 ```bash
-python -m pytest ml -q
+cd backend && python -m pytest tests -q && cd ..
+python -m pytest ml solver -q
 ```
 
-See [frontend/README.md](frontend/README.md) for backend API integration (`VITE_API_URL`), port troubleshooting, and build instructions.
+## Project layout
+
+| Folder | Contents |
+| :--- | :--- |
+| `backend/` | FastAPI service, generator, validator |
+| `solver/` | Data structures, rules, search algorithms, graph |
+| `ml/` | Dataset, features, training, ranking |
+| `frontend/` | React, TypeScript, Vite, Tailwind, React Flow, Recharts |
+| `shared/`, `docs/` | Example case JSON and notes |
+
+## Limitations and next steps
+
+- Cases are held in memory and are lost when the server restarts.
+- Some rules depend on keywords in clue text.
+- Some AI Lab endpoints can reveal the answer before an accusation.
+- Next: hosting, saved games, more mystery types and server-side locking of the AI Lab.
